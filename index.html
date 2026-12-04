@@ -690,7 +690,7 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
  if(!seeAll()&&$('#f_staffId',RP))$('#f_staffId',RP).disabled=true;
  if($('#eAddC'))$('#eAddC').onclick=()=>formModal('customer',null,{onSaved:o=>{const c=Store.all('customer').find(x=>x.code===o.code);if(c){$('#f_customerId').value=c.name;$('#f_customerId').dataset.id=c.id}}});
  const readHdr=()=>{for(const f of hdr){if(f.ro)continue;const v=readField(f,RP);if(v!==undefined)d[f.k]=v}};
- function drawTot(){readHdr();calcDoc(key,d);let h='';
+ function drawTot(){if(!document.body.contains(RP))return;readHdr();calcDoc(key,d);let h='';
   if(key==='order'){h=`<div class="fr"><label>Cộng tiền</label><div class="val">${fN(d.subtotal)}</div></div>
    <div class="fr"><label>CK thưởng(%)</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" id="eCkT" value="${d.ckT||0}" style="width:90px;text-align:right"> <span class="val">${fN(d.ckTAmt)}</span></div></div>
    <div class="fr"><label>CK thưởng thêm(%)</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" id="eCkTT" value="${d.ckTT||0}" style="width:90px;text-align:right"> <span class="val">${fN(d.ckTTAmt)}</span></div></div>
