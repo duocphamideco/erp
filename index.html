@@ -80,7 +80,7 @@ table.grid{display:table;border-collapse:separate;border-spacing:0;border-top:1p
 #view{letter-spacing:.2px}
 .sfr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 30px;align-items:center}.sfr .inp{width:100%;min-width:0!important}.sfr label{display:flex;align-items:center;gap:40px;padding-left:4px}.sfr input[type=checkbox]{order:2}
 @media(max-width:900px){.sfr{grid-template-columns:1fr 1fr;gap:10px}}
-.ic{flex:none;vertical-align:-2px}
+.ic{flex:none;vertical-align:-2px;display:inline-block!important}
 .kg{margin:14px;border:1px solid #c9c9c9;border-radius:3px;overflow:hidden}
 .kg .toolbar{background:#f5f5f5;border-color:#c9c9c9;padding:10px 12px;gap:8px}.kg .toolbar label{display:flex;align-items:center;gap:8px}
 .kg .toolbar .btn{border-color:#ccc;border-radius:3px;color:#333}.kg .toolbar .btn .ic{color:#222}
@@ -197,13 +197,45 @@ body.drag{user-select:none}body.drag iframe{pointer-events:none}
 .perm td:first-child{text-align:left}
 @media(max-width:900px){.side{left:-260px}.main{margin-left:0}body.showside .side{left:0}.ed{grid-template-columns:minmax(0,1fr);height:auto}.ed .pick{height:auto;max-height:55vh}.ed .spl{display:none}.ed .rp,.ed .lines{margin-top:6px}.fgrid{grid-template-columns:1fr}.brand{width:auto}}
 @media print{.top,.side,.toolbar,.pager,.no-print{display:none!important}.main{margin:0;padding:0}}
-#saveBar{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:9999;background:#1f6fb2;color:#fff;padding:10px 18px;border-radius:4px;font-weight:600;max-width:90vw;box-shadow:0 3px 12px #0004}#saveBar.warn{background:#b45309}.okdone{color:#18813a;font-weight:700;margin-right:12px}</style>
+#saveBar{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:9999;background:#1f6fb2;color:#fff;padding:10px 18px;border-radius:4px;font-weight:600;max-width:90vw;box-shadow:0 3px 12px #0004}#saveBar.warn{background:#b45309}.okdone{color:#18813a;font-weight:700;margin-right:12px}/* ===== khớp ERP gốc ===== */
+.top{background:linear-gradient(#f21d1d,#e81818)}.tnav>.ti{font-weight:700;font-size:12.5px}.brand{cursor:pointer}
+.page-h{font-weight:300;font-size:18px;padding:16px 20px;letter-spacing:.3px}.ed-h .tt{font-weight:300;font-size:18px}
+.panel-h{background:#f6f8f8;padding:12px 15px}.wrap{padding:20px}.panel{margin-bottom:20px}.panel-b{padding:15px}
+.side{font-size:13px}.side .sh{font-size:9px;padding:14px 14px 8px}.side .sh.s2{border-top:1px solid #2a2e3b;margin-top:12px}
+.side .ic{width:14px;height:14px;margin-right:18px;color:#b4b8c5;vertical-align:-2px}
+.kh .ic,.fi .ic{display:block!important}
+.side .ql a,.side a.s1,.side .grp>.gh{display:block;padding:10px 18px;font-size:13px;line-height:1.6;color:#b4b8c5;font-weight:400}.side .grp>.gh{display:flex}
+.side a.s1:hover,.side a.s1.act,.side .ql a:hover{background:#2f3342;color:#fff}.side .gh i{font-style:normal;font-size:16px;line-height:1;transition:.15s}.side .grp.open>.gh i{transform:rotate(90deg)}
+.side em{display:block;font-style:normal;font-size:11px;color:#f5a623}.side .gi a{padding:8px 14px 8px 50px;font-size:13px}
+:is(#app,.modal) :is(select.inp,input[data-ref],#gP,#gS){appearance:none;-webkit-appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='40'%3E%3Cpath d='M.5 0v40' stroke='%23cfdadd'/%3E%3Cpath d='M10 17h9l-4.500 6z' fill='%23222'/%3E%3C/svg%3E") no-repeat right center;text-overflow:ellipsis}
+:is(#app,.modal) :is(input[type=date],input[type=datetime-local]).inp{position:relative;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='40'%3E%3Cpath d='M.5 0v40' stroke='%23cfdadd'/%3E%3Cpath fill='%23333' fill-rule='evenodd' d='M8 14h13v13H8zm1.500 4v1.500h2V18zm3.800 0v1.500h2V18zm3.700 0v1.500h2V18zm-7.500 3v1.500h2V21zm3.800 0v1.500h2V21zm3.700 0v1.500h2V21zm-7.500 3v1.500h2V24zm3.800 0v1.500h2V24zm3.700 0v1.500h2V24z'/%3E%3C/svg%3E") no-repeat right center}
+:is(#app,.modal) :is(input[type=date],input[type=datetime-local]).inp::-webkit-calendar-picker-indicator{position:absolute;right:0;top:0;width:28px;height:100%;opacity:0;cursor:pointer}
+:is(#app,.modal) :is(input[type=date],input[type=datetime-local]).inp:not(:focus)::before{content:attr(data-v);white-space:nowrap;overflow:hidden}
+:is(#app,.modal) :is(input[type=date],input[type=datetime-local]).inp:not(:focus)::-webkit-datetime-edit{display:none}
+.sfr input[type=date][data-v$="..."]:not(:focus)::before{color:#8e9aa0}
+:is(#view,.modal) input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1px solid #cfdadd;background:#fff;margin:0;cursor:pointer;position:relative;flex:none;vertical-align:middle}
+:is(#view,.modal) input[type=checkbox]:checked{border-color:var(--blue)}:is(#view,.modal) input[type=checkbox]:checked::after{content:"";position:absolute;inset:4px;background:var(--blue)}:is(#view,.modal) input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
+.sfr .inp{height:34px}
+#gGo,#gX{padding:0 14px 0 0;height:30px;gap:11px;font-weight:700;font-size:12px;overflow:hidden}#gX{font-weight:400}#gGo .ic,#gX .ic{height:30px;width:31px;padding:8px 9px;margin:0}#gGo .ic{background:#1ca0c9}#gX .ic{border-right:1px solid #dee5e7}
+.grid.kt{font-size:13px}.kg{margin:15px}
+.ed-h{padding:14px 20px 10px}.ed-h .btn{height:30px;font-size:12.5px;padding:0 10px;font-weight:600}
+.ed{background:#bbb;padding:5px;grid-template-columns:minmax(0,1fr) 5px var(--rw,350px)}.ed .box,.ed .rp{border:1px solid #888}.ed .spl{background:#bbb;margin:0!important;border-radius:0}.ed .spl.h{height:5px}
+.ed .box{padding:15px!important}.ed.od .pick>.row:first-child,.ed.od #eKho,.ed.od .pick label:has(#eTon){display:none}.ed.od .pick>.row{gap:30px}.ed.od .pick .inp{height:34px}
+.ed.od .pick>.row>*{flex:1 1 0!important}
+.ed.od .grid{border-color:#dee5e7;font-size:12.5px}.ed.od .grid th{background:#fff;text-align:left;font-weight:700;color:#58666e;padding:9px 8px;border-color:#dee5e7}.ed.od .lines th:last-child{background:#fff}.ed.od .grid td{padding:7px 8px;border-color:#dee5e7}.ed.od .grid tfoot td{background:#fff}.ed.od .grid tbody tr:nth-child(even){background:#fff}
+.ed .rp{padding:15px}.ed .rp .rt{margin-bottom:6px}.ed .rp .fr{grid-template-columns:86px minmax(0,1fr);gap:6px 30px;margin-bottom:16px;align-items:start}.ed .rp .fr>label{line-height:1.6;padding-top:6px;color:#58666e}.ed .rp .val{font-weight:400;color:#58666e;padding-top:7px}.ed .rp #ePay{font-weight:700;color:#333}
+.ed .rp hr{display:none}.ed .rp .inp{height:34px}.ed .rp textarea.inp{height:74px}
+.ed .ck4{display:grid;grid-template-columns:86px 1fr auto 20px;gap:10px 30px;align-items:center;margin-bottom:18px;color:#58666e}.ed .ck4 label{text-align:right;line-height:1.5;cursor:pointer}
+.spin{position:relative;display:inline-block;width:82px}.spin .inp{width:82px!important;padding-right:28px;text-align:left}.spin b{position:absolute;right:1px;width:26px;height:16px;font-size:8px;line-height:16px;text-align:center;cursor:pointer;border-left:1px solid #cfdadd;color:#333;user-select:none}.spin b:nth-of-type(1){top:1px}.spin b:nth-of-type(2){bottom:1px}
+.cus{max-height:112px;font-size:11.500px}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 <div id="login" class="login">
   <div class="lb">
 <div id="llogo"></div><h2>IDECO ERP DỰ PHÒNG</h2>
-<p class="muted" style="margin:0">Bản 30/12 16:00</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
+<p class="muted" style="margin:0">Bản 30/12 16:30</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
 <form id="lform" hidden></form>
 <div id="lmsg" role="alert" style="color:#ae1e24;margin-top:10px"></div>
 <button class="btn info" id="retry" hidden onclick="location.reload()">Thử lại</button>
@@ -211,7 +243,7 @@ body.drag{user-select:none}body.drag iframe{pointer-events:none}
 </div>
 <div id="app">
   <div class="top">
-<div class="brand">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 16:00</small></div>
+<div class="brand">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 16:30</small></div>
     <div class="tnav" id="tnav"></div>
   </div>
   <div class="side" id="side"></div>
@@ -789,22 +821,22 @@ function buildTop(){
  const stores=myStores().sort((a,b)=>(a.code||'').localeCompare(b.code||''));
  const cur=Store.get('store',ST.store);
  $('#tnav').innerHTML=`
- <div class="ti" data-a="side" title="Ẩn/hiện menu">☰</div>
- <div class="ti" data-a="search" title="Tìm chức năng">🔍</div>
+ <div class="ti" data-a="side" title="Ẩn/hiện menu">${IC.bars}</div>
+ <div class="ti" data-a="search" title="Tìm chức năng">${IC.find}</div>
  <div class="ti" data-dd="1">Báo cáo ▾<div class="dd"><a href="#/app/report/inventoryAll">N-X-T</a><a href="#/app/report/imported">TK phiếu nhập kho</a><a href="#/app/report/exported">TK phiếu xuất kho</a></div></div>
  <div class="ti" data-dd="1">Thêm mới ▾<div class="dd"><a href="#/app/warehouse/store/create">Khai báo kho</a><a href="#/app/order/create">Đơn hàng</a><a href="#/app/orderPurchase/create">Đơn mua hàng</a><a href="#/app/catalog/customer/create">Khách hàng</a><a href="#/app/catalog/supplier/create">Nhà cung cấp</a><a href="#/app/catalog/pr_Product/create">Sản phẩm</a><a href="#/app/warehouse/imported/create">Nhập kho</a><a href="#/app/warehouse/exported/create">Xuất kho</a></div></div>
  <div class="ti" data-a="kpi">Theo dõi KPI, Kế hoạch</div>
  <div class="sp"></div>
  <span class="conn" id="connS"></span>
  <div class="ti right" data-dd="1">${cur?esc(cur.name):'Chọn kho'} ▾<div class="dd">${can(M.store.route,'create')?'<a href="#/app/warehouse/store/create">＋ Khai báo kho</a>':''}${stores.map(s=>`<div class="it ${s.id===ST.store?'act':''}" data-store="${s.id}">${esc(s.name)}</div>`).join('')||'<div class="it muted">Chưa có kho</div>'}</div></div>
- <div class="ti" data-a="full" title="Toàn màn hình">⛶</div>
+ <div class="ti" data-a="full" title="Toàn màn hình">${IC.full}</div>
  <div class="ti right" data-dd="1">${esc(ST.me.name)} ▾<div class="dd"><a href="#/app/account/info/stream">Hồ sơ, đổi mật khẩu</a>${ST.role?.isAdmin?'<div class="it" data-a="audit">Nhật ký và thùng rác</div>':''}${settings().script?.v?`<div class="it" data-a="noscript">${noScript()?"Bật":"Tắt"} Script trên máy này</div>`:""}<div class="it" data-a="logout">Đăng xuất</div></div></div>`;
  updConn();
 }
 document.addEventListener('click',e=>{
  const ti=e.target.closest('.ti');$$('.ti.open').forEach(x=>{if(x!==ti)x.classList.remove('open')});
  if(ti&&ti.dataset.dd&&!e.target.closest('.dd'))ti.classList.toggle('open');
- const st=e.target.closest('[data-store]');if(st){if(ST.editing)return toast('Chọn kho tại ô Kho trên phiếu đang mở','warn');ST.store=st.dataset.store;localStorage.setItem('luutuvi_ideco_store',ST.store);buildTop();toast('Đã chọn kho: '+Store.get('store',ST.store).name);ST.refresh&&ST.refresh();return}
+ const st=e.target.closest('[data-store]');if(st){if(ST.editing){const k=$('#eKho');if(!k||k.disabled)return toast('Phiếu này không đổi được kho','warn');k.value=st.dataset.store;if(k.value!==st.dataset.store)return toast('Bạn không dùng được kho này','warn');k.onchange({target:k});toast('Phiếu đang mở dùng kho: '+refName('store',k.value));$$('.ti.open').forEach(x=>x.classList.remove('open'));return}ST.store=st.dataset.store;localStorage.setItem('luutuvi_ideco_store',ST.store);buildTop();toast('Đã chọn kho: '+Store.get('store',ST.store).name);ST.refresh&&ST.refresh();return}
  const a=e.target.closest('[data-a]');if(!a)return;const act=a.dataset.a;
  if(act==='side'){if(innerWidth<900)document.body.classList.toggle('showside');else document.body.classList.toggle('mini')}
  if(act==='full'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
@@ -812,17 +844,18 @@ document.addEventListener('click',e=>{
  if(act==='kpi')notifyPopup();if(act==='audit')historyView();if(act==='logout')logout();if(act==='noscript'){noScript()?localStorage.removeItem('ideco_noscript'):localStorage.setItem('ideco_noscript','1');location.href=location.pathname+location.hash;location.reload()}
  if(act==='search')menuSearch();
 });
+// Thứ tự, biểu tượng và ghi chú của thanh bên như ERP
+const SIDE1=['Lập kế hoạch - BSC','Báo cáo nhân viên','Báo cáo hoạt động khách hàng','Hồ sơ, công văn','Báo cáo','Công nợ'],SIDE2=['order/index','orderPurchase/index','wh_Bill/index','wh_BillPurchase/index','catalog/customerDiscount/index','Nhà kho','phieuChi/index','phieuThu/index','Tạm ứng - Chi phân bổ','Ngày nghỉ nhân viên','Lương nhân viên','Chi phí','Thu nhập','Thu trả nợ','Danh mục','data/import','Tổng quan'];
+const SIC={'Lập kế hoạch - BSC':'news','Báo cáo nhân viên':'tab','Báo cáo hoạt động khách hàng':'ppl','Hồ sơ, công văn':'doc','Báo cáo':'bar','Công nợ':'usd','order/index':'book','orderPurchase/index':'book','wh_Bill/index':'news','wh_BillPurchase/index':'news','catalog/customerDiscount/index':'fun','Nhà kho':'db','phieuChi/index':'book','phieuThu/index':'book','Tạm ứng - Chi phân bổ':'mark','Ngày nghỉ nhân viên':'news','Lương nhân viên':'news','Chi phí':'swap','Thu nhập':'swap','Thu trả nợ':'swap','Danh mục':'dir','data/import':'xls','Tổng quan':'tab'};
+const SNOTE={'Hồ sơ, công văn':'(Thường xuyên vào kiểm tra)','phieuChi/index':'(Nên kiểm tra thường xuyên)','phieuThu/index':'(Nên kiểm tra thường xuyên)','Tạm ứng - Chi phân bổ':'(Nên kiểm tra thường xuyên)'};
 function buildSide(){
- const links=sideLinks();
- let h=`<div class="sh">Tổng quan</div>`;
- if(links.length)h+=`<div class="ql">${links.map(l=>`<a href="${esc(l.u)}" ${l.ext?'target="_blank" rel="noopener"':''}>↗ ${esc(l.t)}</a>`).join('')}</div><div class="sh">Chức năng</div>`;
- const ic={'order/index':'🛒','orderPurchase/index':'📦','wh_Bill/index':'🧾','wh_BillPurchase/index':'📑','catalog/customerDiscount/index':'🎁','data/import':'⬆'};
- const tops=MENU.filter(g=>g.top).flatMap(g=>g.items).filter(([t,r])=>can(r));
- if(tops.length)h+=`<div class="topl">${tops.map(([t,r])=>`<a href="#/app/${r}" data-r="${r}">${ic[r]||'•'} ${esc(t)}</a>`).join('')}</div>`;
- MENU.forEach((g,i)=>{if(g.top)return;const items=g.items.filter(([t,r])=>can(r));if(!items.length)return;
-  h+=`<div class="grp" data-g="${i}"><div class="gh">${esc(g.g)}<span>›</span></div><div class="gi">${items.map(([t,r])=>`<a href="#/app/${r}" data-r="${r}">${esc(t)}</a>`).join('')}</div></div>`});
- $('#side').innerHTML=h;
- $$('#side .gh').forEach(x=>x.onclick=()=>x.parentElement.classList.toggle('open'));
+ const links=sideLinks(),note=k=>SNOTE[k]?`<em>${SNOTE[k]}</em>`:'';
+ const one=k=>{const g=MENU.findIndex(x=>x.g===k);
+  if(g>=0){const it=MENU[g].items.filter(([t,r])=>can(r));return it.length?`<div class="grp" data-g="${g}"><div class="gh"><span>${IC[SIC[k]]}${esc(k)}${note(k)}</span><i>›</i></div><div class="gi">${it.map(([t,r])=>`<a href="#/app/${r}" data-r="${r}">${esc(t)}</a>`).join('')}</div></div>`:''}
+  if(!can(k))return '';return `<a class="s1" href="#/app/${k}" data-r="${k}">${IC[SIC[k]]}${esc((TITLE[k]||'').replace(/ \(Nên.*/,'').replace('NCC','nhà cung cấp'))}${note(k)}</a>`};
+ const A=SIDE1.map(one).join(''),B=SIDE2.map(one).join('');
+ $('#side').innerHTML=`<div class="sh">Tổng quan</div>${links.length?`<div class="ql">${links.map(l=>`<a href="${esc(l.u)}" ${l.ext?'target="_blank" rel="noopener"':''}>${IC.ext}${esc(l.t)}</a>`).join('')}</div>`:''}${A}<div class="sh s2">Chức năng</div>${B}`;
+ $$('#side .gh').forEach(x=>x.onclick=()=>x.parentElement.classList.toggle('open'))
 }
 function markSide(){$$('#side a[data-r]').forEach(a=>{const b=a.dataset.r.replace(/\/index$/,'');const on=ST.route===a.dataset.r||ST.route===b||ST.route.startsWith(b+'/');a.classList.toggle('act',on);const g=a.closest('.grp');if(on&&g)g.classList.add('open')})}
 function menuSearch(){const items=[];MENU.forEach(g=>g.items.forEach(([t,r])=>{if(can(r))items.push({id:r,label:t,sub:g.g})}));
@@ -869,9 +902,18 @@ function cellHTML(m,f,r){const v=r[f.k];
  return esc(cellText(m,f,r))}
 const isNumT=t=>['money','num','pct'].includes(t);
 
+// Trình duyệt hiện ngày theo ngôn ngữ máy (mm/dd); hiện lại dạng ngày/tháng/năm như ERP
+function paintDate(i){const v=i.value;i.dataset.v=v?(v.length>10?fD(v)+' '+(p=>pad((+p[0]%12)||12)+':'+p[1]+(+p[0]<12?' SA':' CH'))(v.slice(11,16).split(':')):fD(v)):(i.placeholder||'')}
+function paintDates(){$$('#app input[type=date],#app input[type=datetime-local],.modal input[type=date],.modal input[type=datetime-local]').forEach(paintDate)}
+document.addEventListener('input',e=>{if(/^date/.test(e.target.type))paintDate(e.target)});
+new MutationObserver(debounce(paintDates,30)).observe(document.body,{childList:true});
+new MutationObserver(debounce(paintDates,0)).observe(document.getElementById('view'),{childList:true,subtree:true});
 /* =================== DANH SÁCH (GRID) =================== */
 const svg=(p,s=14)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${p}</svg>`;
-const IC={print:svg('<path d="M4 1h8v4H4zM2 6h12a1 1 0 0 1 1 1v5h-3v-2H4v2H1V7a1 1 0 0 1 1-1z"/><path d="M5 11h6v4H5z"/>'),
+const IC={save:svg('<path fill-rule="evenodd" d="M1 2a1 1 0 0 1 1-1h10l3 3v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zM4 3v3h7V3zM8 8.500a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z"/>'),back:svg('<path fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm1.500 3L5.500 8l4 4 1.200-1.200L8 8l2.700-2.800z"/>'),
+ bars:svg('<path d="M1 2h14v2H1zM6 5.500h9v2H6zM6 9h9v2H6zM1 12.500h14v2H1zM4 5.500v5.500L1 8.250z"/>',16),full:svg('<path d="M1 1h5v2H3v3H1zM10 1h5v5h-2V3h-3zM1 10h2v3h3v2H1zM13 10h2v5h-5v-2h3z"/>'),
+ book:svg('<path fill-rule="evenodd" d="M3 1h11v14H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm2 3v1.500h6V4zm0 3v1.500h6V7zM3 12v1h9v-1z"/>'),news:svg('<path fill-rule="evenodd" d="M3 2h13v12H2a2 2 0 0 1-2-2V4h2v8h1zm2 2v3h4V4zm5.500 0v1.300H14V4zm0 2v1.300H14V6zM5 9v1.300h9V9zm0 2.200v1.300h9v-1.300z"/>'),db:svg('<path d="M2 3c0-3 12-3 12 0v1.500c0 2.500-12 2.500-12 0zM2 6.500c2 2 10 2 12 0V9c0 2.500-12 2.500-12 0zM2 11c2 2 10 2 12 0v2c0 3-12 3-12 0z"/>'),fun:svg('<path d="M1 1h14L10 8v7l-4-3V8z"/>'),tab:svg('<path fill-rule="evenodd" d="M1 2h14v12H1zm2 4v2h4V6zm6 0v2h4V6zM3 10v2h4v-2zm6 0v2h4v-2z"/>'),ppl:svg('<circle cx="8" cy="5" r="3"/><path d="M2 14c0-8 12-8 12 0z"/>'),doc:svg('<path d="M3 1h6v4h4v10H3zM10 1l3 3h-3z"/>'),mark:svg('<path d="M3 1h10v14l-5-3.500L3 15z"/>'),swap:svg('<path d="M10 1l5 3.500L10 8V5.500H1v-2h9zM6 8v2.500h9v2H6V15l-5-3.500z"/>'),dir:svg('<path d="M1 3h5l1.500 2H15v9H1z"/>'),usd:svg('<path d="M7 0h2v2c2 .3 3 1.300 3.200 3h-2c-.2-1-1-1.300-2.200-1.300C6.700 3.700 6 4.200 6 5c0 2.200 6.500 1 6.500 5.500 0 2-1.300 3.200-3.500 3.500v2H7v-2c-2.200-.3-3.500-1.500-3.700-3.500h2c.2 1.200 1.200 1.700 2.700 1.700s2.400-.6 2.400-1.600C10.400 8 4 9.300 4 5c0-1.700 1.200-2.700 3-3z"/>'),bar:svg('<path d="M1 9h3.500v6H1zM6.200 1h3.500v14H6.200zM11.500 5H15v10h-3.500z"/>'),ext:svg('<path d="M2 3h6v2H4v7h7V9h2v5H2zM9 1h6v6l-2-2-5 5-1.500-1.500 5-5z"/>'),
+ print:svg('<path d="M4 1h8v4H4zM2 6h12a1 1 0 0 1 1 1v5h-3v-2H4v2H1V7a1 1 0 0 1 1-1z"/><path d="M5 11h6v4H5z"/>'),
  plus:svg('<path fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm-1 3v3H4v2h3v3h2V9h3V7H9V4z"/>'),
  folder:svg('<path d="M1 3h5l1.5 2H13v2H4l-3 6z"/><path d="M4.6 8H16l-2.6 6H2z"/>'),
  edit:svg('<path d="M11 2l3 3-8.500 8.500L2 14l.5-3.500zM12 1l1-.8 2.800 2.800-.8 1z"/>'),
@@ -896,13 +938,13 @@ function listView(key,opt={}){
  const extraBtns=(BTN[key]||[]).filter(b=>!b.need||b.need()).map(b=>`<button class="btn" data-xb="${b.id}">${b.label.replace('📂 ',IC.folder)}</button>`).join('');
  $('#view').innerHTML=`<div class="page-h">${esc(title)}</div><div class="wrap">
  <div class="panel"><div class="panel-h">Tìm kiếm</div><div class="panel-b"><div class="sfr">
-  ${m.date?[['gFrom',G.from,'Từ ngày...'],['gTo',G.to,'đến ngày...']].map(([i,x,p])=>`<input type="${x?'date':'text'}" class="inp" id="${i}" value="${x}" placeholder="${p}" title="${p.replace('...','')}" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'">`).join(''):''}
+  ${m.date?[['gFrom',G.from,'Từ ngày...'],['gTo',G.to,'đến ngày...']].map(([i,x,p])=>`<input type="date" class="inp" id="${i}" value="${x}" placeholder="${p}" title="${p.replace('...','')}">`).join(''):''}
   <input class="inp" id="gQ" placeholder="Từ khóa..." value="${esc(G.q)}" style="flex:1;min-width:200px">
   ${hasPartner?`<input class="inp" id="gP" placeholder="Chọn ${hasPartner==='customer'?'khách hàng':'nhà cung cấp'}..." value="${esc(refName(hasPartner,G.pf))}" style="min-width:220px">`:''}
   ${m.F.staffId&&scopeAll(key,opt)?`<input class="inp" id="gS" placeholder="Chọn nhân viên..." value="${esc(refName('staff',G.sf))}" style="min-width:200px">`:''}
   ${key==='order'?`<label><input type="checkbox" id="gTH" ${G.th?'checked':''}> Thu hộ?</label><label><input type="checkbox" id="gDT" ${G.dt?'checked':''}> Đặt hàng thuốc?</label>`:''}
  </div><div class="row" style="margin-top:10px"><button class="btn info" id="gGo">${IC.find} Tìm kiếm</button>${xl?`<button class="btn" id="gX">${IC.xls} Excel</button>`:''}${m.doc||!may('create')?'':`<button class="btn" id="gImp">⬆ Nhập Excel</button><button class="btn" id="gTpl">Mẫu Excel</button>`}<input type="file" id="gFile" accept=".xlsx,.xls,.csv" hidden></div></div></div>
- <div class="panel"><div class="panel-h">${esc(title)} (<span id="gCnt">0</span>)</div>
+ <div class="panel"><div class="panel-h"><span>${esc(title)} (<span id="gCnt">0</span>)</span></div>
   <div class="kg"><div class="toolbar"><label><input type="checkbox" class="kck" id="gAll"> Chọn tất cả</label><span class="sp" style="flex:1"></span>
    ${m.doc||['phieuThu','phieuChi'].includes(key)?`<button class="btn" id="gPrint">${IC.print} ${m.doc?'Xem và In':'In'}</button>`:''}${may('create')?`<button class="btn" id="gAdd">${IC.plus} Thêm</button>`:''}${extraBtns}<button class="btn" id="gEdit">${may('edit')?IC.edit+' Sửa':IC.folder+' Xem'}</button>${may('delete')?`<button class="btn" id="gDel">${IC.del} Xóa</button>`:''}</div>
   <div class="gridwrap"><table class="grid kt"><thead><tr><th style="min-width:60px">Chọn</th>${cols.map(f=>`<th data-s="${f.k}" style="min-width:${f.t==='area'||['addr','shipAddr'].includes(f.k)?220:f.k==='name'?180:['thuHo','kyGui'].includes(f.k)?80:['bool','dt','date'].includes(f.t)?100:120}px"><div class="kh"><span>${esc(f.l)}${G.sort===f.k?`<br><small>${G.dir>0?'▲':'▼'}</small>`:''}</span><button class="fi ${G.cf[f.k]?'on':''}" data-ff="${f.k}" title="Lọc ${esc(f.l)}" aria-label="Lọc ${esc(f.l)}">${IC.fil}</button></div></th>`).join('')}</tr></thead><tbody id="gBody"></tbody><tfoot id="gFoot"></tfoot></table></div>
@@ -1093,8 +1135,8 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
  const hdr=m.fields.map(f=>({...f,lock:locked||!mayField(key,f,isNew?null:original)})).filter(f=>!['code','qty','total','debt','createdBy','subtotal','dueDate'].includes(f.k)&&!(f.ro&&['billDate','exportDate'].includes(f.k)&&isNew)&&f.k!=='mst'&&!(['ckT','ckTT','ckBC'].includes(f.k)));
  const linesCols=m.L.filter(c=>!hideCost(key,c.k));
  $('#view').innerHTML=`<div class="ed-h"><div class="tt">${isNew?'Thêm mới':'Sửa'} ${esc(m.title.replace(/^Danh sách /,''))} ${d.code?esc(d.code)+' ':''}<span id="eKN"></span> ${locked?'<span class="lbl red">CHỈ XEM</span>':''}</div>
-  ${locked?'':`<button class="btn success" id="eSave">💾 Lưu [F9]</button><button class="btn info" id="eSaveP">🖨 Lưu & in [F10]</button>`}<button class="btn danger" id="eBack">⟲ Trở lại [ESC]</button></div>
- <div class="ed"><div class="lp">
+  ${locked?'':`<button class="btn success" id="eSave">${IC.save} Lưu [F9]</button><button class="btn info" id="eSaveP">${IC.print} Lưu & in [F10]</button>`}<button class="btn danger" id="eBack">${IC.back} Trở lại [ESC]</button></div>
+ <div class="ed ${key==='order'||key==='orderPurchase'?'od':''}"><div class="lp">
   <div class="box pick"><div class="row" style="margin-bottom:6px">${!locked&&can(M.product.route,'create')?'<button class="btn info" id="newProd">＋ Sản phẩm</button>':''}${!locked&&m.F.storeId&&can(M.store.route,'create')?'<button class="btn" id="newStore">＋ Khai báo kho</button>':''}${['imported','exported'].includes(key)?'<small>Đánh dấu '+(key==='imported'?'Nhập':'Xuất')+' kho để cập nhật tồn. Bỏ trống để lưu nháp.</small>':''}</div><div class="row">${m.F.storeId?`<select class="inp" id="eKho" style="flex:1" title="Kho" ${locked?'disabled':''}></select>`:''}<select class="inp" id="eNH" style="flex:1" title="Ngành hàng"></select>
    <select class="inp" id="eNG" style="flex:1" title="Nhóm sản phẩm"></select><input class="inp" id="eSP" placeholder="Tìm kiếm sản phẩm (F2)" style="flex:1.3"><label><input type="checkbox" id="eTon"> Còn tồn</label></div>
    <table class="grid" style="margin-top:8px"><thead><tr><th>Mã SP</th><th>Tên SP</th><th>ĐVT</th><th>Giá bán</th><th>Tồn kho</th><th></th></tr></thead><tbody id="ePick"></tbody></table></div>
@@ -1109,25 +1151,27 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
  const frHTML=f=>f.t==='bool'?`<div class="fr"><label>${esc(f.l)}</label><div>${fieldInput({...f,l:''},d[f.k])}</div></div>`:`<div class="fr"><label>${esc(f.l)}${f.req?' <span class="req" style="color:red">*</span>':''}</label><div style="display:flex;gap:4px">${fieldInput(f,d[f.k])}${f.k==='customerId'&&!locked&&can(M.customer.route,'create')?'<button class="btn info" id="eAddC" title="Thêm khách hàng">+</button>':''}</div></div>`;
  const H=k=>{const f=hdr.find(x=>x.k===k);return f?frHTML(f):''},hr='<hr style="border:none;border-top:1px solid #eee">';
  if(key==='order'){const top=['customerId','thuHo','kyGui','datThuoc','date','note','debtType','debtRate','debtDays'];
-  RP.innerHTML=`<div style="font-weight:700;margin-bottom:10px">Thông tin đơn hàng</div>${H('customerId')}<div id="eCus"></div><div class="chk3">${top.slice(1,4).map(k=>hdr.find(f=>f.k===k)).filter(Boolean).map(f=>fieldInput(f,d[f.k])).join('')}</div>${H('date')}${H('note')}${hr}<div id="eTot"></div>${H('debtType')}<div id="eDebt">${H('debtRate')}${H('debtDays')}</div><div id="eTot2"></div><details class="more" ${isNew?'':'open'}><summary>Nhân viên, kho, xác nhận, duyệt</summary>${hdr.filter(f=>!top.includes(f.k)).map(frHTML).join('')}</details>`}
+  const ck=k=>{const f=hdr.find(x=>x.k===k);return f?`<label for="f_${k}">${esc(f.l)}</label><input type="checkbox" id="f_${k}" ${d[k]?'checked':''}>`:''};
+  RP.innerHTML=`<div class="rt">Thông tin đơn hàng</div>${H('customerId')}<div id="eCus"></div><div class="ck4">${ck('thuHo')}${ck('kyGui')}${ck('datThuoc')}</div>${H('date')}${H('note')}${hr}<div id="eTot"></div>${H('debtType')}<div id="eDebt">${H('debtRate')}${H('debtDays')}</div><div id="eTot2"></div><details class="more" ${isNew?'':'open'}><summary>Nhân viên, kho, xác nhận, duyệt</summary>${hdr.filter(f=>!top.includes(f.k)).map(frHTML).join('')}</details>`}
  else RP.innerHTML=`<div style="font-weight:700;margin-bottom:10px">Thông tin chứng từ</div>`+hdr.map(frHTML).join('')+hr+'<div id="eTot"></div>';
  $$('.fr .inp',RP).forEach(i=>i.style.width='100%');
  for(const f of hdr)if(f.lock){const el=$('#f_'+f.k,RP);if(el)el.disabled=true}
- bindRefs(RP);
+ bindRefs(RP);if(key==='order'&&$('#f_debtType',RP)){$('#f_debtType',RP).options[0].text='Chọn hình thức nợ...';$('#f_debtType',RP).closest('.fr').firstElementChild.textContent='Hình thức nợ'}if($('#f_customerId',RP))$('#f_customerId',RP).placeholder='Chọn khách hàng';
  if(!scopeAll(key)&&$('#f_staffId',RP))$('#f_staffId',RP).disabled=true;
  if($('#eAddC'))$('#eAddC').onclick=()=>formModal('customer',null,{onSaved:o=>{const c=Store.all('customer').find(x=>x.code===o.code);if(c){$('#f_customerId').value=c.name;$('#f_customerId').dataset.id=c.id}}});
  const readHdr=()=>{for(const f of hdr){if(f.ro||f.lock)continue;const v=readField(f,RP);if(v!==undefined)d[f.k]=v}};
  function drawTot(){if(!document.body.contains(RP))return;readHdr();calcDoc(key,d);if($('#eCus'))$('#eCus').innerHTML=cusCard(d.customerId);let h='';
   if(key==='order'){h=`<div class="fr"><label>Cộng tiền</label><div class="val">${fN(d.subtotal)}</div></div>
-   <div class="fr"><label>CK thưởng(%)</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" id="eCkT" value="${d.ckT||0}" style="width:90px;text-align:right"> <span class="val">${fN(d.ckTAmt)}</span></div></div>
-   <div class="fr"><label>CK thưởng thêm(%)</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" id="eCkTT" value="${d.ckTT||0}" style="width:90px;text-align:right"> <span class="val">${fN(d.ckTTAmt)}</span></div></div>
+   <div class="fr"><label>CK thưởng(%)</label><div style="display:flex;gap:8px;align-items:center"><span class="spin"><input class="inp" id="eCkT" value="${fN(d.ckT,2)}" inputmode="decimal"><b data-sp="1">▲</b><b data-sp="-1">▼</b></span> <span class="val">${fN(d.ckTAmt)}</span></div></div>
+   <div class="fr"><label>CK thưởng thêm(%)</label><div style="display:flex;gap:8px;align-items:center"><span class="spin"><input class="inp" id="eCkTT" value="${fN(d.ckTT,2)}" inputmode="decimal"><b data-sp="1">▲</b><b data-sp="-1">▼</b></span> <span class="val">${fN(d.ckTTAmt)}</span></div></div>
    <div class="fr"><label>Tổng tiền thanh toán</label><div class="val">${fN(d.total)}</div></div>`;
    $('#eTot2').innerHTML=`<div class="fr"><label>Hạn thanh toán</label><div class="val">${fD(d.dueDate)||(d.debtType?'Khi có đơn kế tiếp':'Thanh toán ngay')}</div></div>
-   <div class="fr"><label>Tổng tiền phải thanh toán</label><div class="val" style="color:var(--red);font-size:16px">${fN(Math.max(0,d.total-debtPart(d)))}</div></div>
-   <div class="fr"><label>CK báo cáo</label><input class="inp" id="eCkBC" value="${d.ckBC||0}" style="width:120px;text-align:right"></div>`}
+   <div class="fr"><label>Tổng tiền phải thanh toán</label><div class="val" id="ePay">${fN(Math.max(0,d.total-debtPart(d)))}</div></div>
+   <div class="fr"><label>CK báo cáo</label><span class="spin"><input class="inp" id="eCkBC" value="${fN(d.ckBC,2)}" inputmode="decimal"><b data-sp="1">▲</b><b data-sp="-1">▼</b></span></div>`}
   else h=`<div class="fr"><label>Tổng số lượng</label><div class="val">${fN(d.qty,2)}</div></div><div class="fr"><label>Tổng tiền</label><div class="val" style="color:var(--red);font-size:16px">${fN(d.total)}</div></div>${d.dueDate&&m.F.debtType?`<div class="fr"><label>Hạn thanh toán</label><div class="val">${fD(d.dueDate)}</div></div>`:''}`;
   $('#eTot').innerHTML=h;if($('#eDebt'))$('#eDebt').hidden=!d.debtType;
   ['eCkT','eCkTT','eCkBC'].forEach(i=>{const el=$('#'+i);if(el&&(locked||(i!=='eCkBC'&&!isNew&&!allow('Wh_Order','OrderEditNew'))))el.disabled=true;if(el)el.onchange=()=>{d[{eCkT:'ckT',eCkTT:'ckTT',eCkBC:'ckBC'}[i]]=toNum(el.value);drawTot()}})}
+ RP.addEventListener('mousedown',e=>{const b=e.target.closest('[data-sp]');if(!b)return;e.preventDefault();const i=$('input',b.parentElement);if(i.disabled)return;i.value=fN(Math.max(0,toNum(i.value)+(+b.dataset.sp)),2);i.dispatchEvent(new Event('change',{bubbles:true}))});
  RP.addEventListener('change',e=>{if(!e.target.closest('#eTot,#eTot2'))drawTot()});
  RP.addEventListener('blur',e=>{if(e.target.dataset&&e.target.dataset.ref)setTimeout(()=>{drawTot();if(e.target.id==='f_customerId')repriceLines()},200)},true);
  // product picker
