@@ -132,19 +132,32 @@ table.grid{border-collapse:collapse;width:100%;font-size:12.5px}
 .plus{color:#1e9e3a;font-weight:700}.minus{color:#d9302a;font-weight:700}
 .dangerbox{border:1px solid #ebccd1;border-left:4px solid var(--danger)}
 /* order editor */
-.ed{display:grid;grid-template-columns:1fr 400px;gap:6px;padding:6px;height:calc(100vh - 102px)}
-.ed .lp{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 10px var(--rw,400px);padding:6px;height:calc(100vh - 102px)}
+.ed .lp{display:flex;flex-direction:column;min-width:0;min-height:0}
 .ed .box{background:#fff;border:2px solid #d5d9dc;overflow:auto}
-.ed .pick{height:42%;padding:10px}
-.ed .lines{flex:1;padding:10px}
+.ed .pick{height:var(--ph,42%);flex:none;padding:10px}
+.ed .spl{background:#cfd5d9;touch-action:none;position:relative;border-radius:2px}
+.ed .spl::after{content:"";position:absolute;inset:0;margin:auto;background:#8d989f;border-radius:2px}
+.ed .spl.v{cursor:col-resize;margin:0 2px}.ed .spl.v::after{width:2px;height:34px}
+.ed .spl.h{cursor:row-resize;height:6px;flex:none;margin:2px 0}.ed .spl.h::after{height:2px;width:34px}
+.ed .spl:hover,.ed .spl.on,.ed .spl:focus-visible{background:var(--blue);outline:none}
+body.drag{user-select:none}body.drag iframe{pointer-events:none}
+.ed .chk3{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;padding-left:12px}.ed .chk3 label{display:flex;gap:6px;align-items:center}
+.ed details.more{border-top:1px solid #eee;padding-top:8px}.ed details.more summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+#eLines tr.hit td{background:#fdf6e3}
+.ed .lines th{white-space:normal}.ed .lines input[data-k^=price]{min-width:84px}
+.ed .lines th:last-child,.ed .lines td:last-child{position:sticky;right:-10px;background:#fff;z-index:1}.ed .lines th:last-child{z-index:3;background:#f6f8f8}
+.ed .lines td:last-child .btn{display:flex;margin:2px 0;justify-content:center;width:30px}.ed .lines input{min-width:46px}
+.ed .pick select.inp{min-width:170px}.ed .pick #eSP{min-width:150px}
+.ed .lines{flex:1;min-height:0;padding:10px}
 .ed .rp{background:#fff;border:2px solid #d5d9dc;padding:10px 14px;overflow:auto}
 .ed .rp .fr{display:grid;grid-template-columns:140px 1fr;align-items:center;gap:8px;margin-bottom:9px}
 .ed .rp .fr>label{text-align:right;color:#555}
 .ed .rp .val{font-weight:700;color:#333}
 .lines input{width:100%;min-width:56px;height:26px;border:1px solid #e1e5e7;padding:2px 5px;text-align:right}
 .lines input.t{text-align:left}
-.ed-h{display:flex;align-items:center;padding:10px 16px;background:#f6f8f8;border-bottom:1px solid var(--line);gap:8px}
-.ed-h .tt{flex:1;font-size:16px;text-transform:uppercase}
+.ed-h{display:flex;flex-wrap:wrap;align-items:center;padding:10px 16px;background:#f6f8f8;border-bottom:1px solid var(--line);gap:8px}
+.ed-h .tt{flex:1 1 220px;font-size:16px;text-transform:uppercase}
 .muted{color:#98a6ad}
 .login{position:fixed;inset:0;background:linear-gradient(135deg,#c9211c,#7a0f0c) center/cover;display:flex;align-items:center;justify-content:center}
 .login .lb{max-height:96vh;overflow:auto;background:#fff;width:min(380px,92%);padding:28px;border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
@@ -154,7 +167,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:12.5px}
 .badge-demo{background:#fff3cd;color:#8a6d3b;border:1px solid #faebcc;padding:8px 12px;margin-bottom:12px;border-radius:2px}
 .perm td{text-align:center}
 .perm td:first-child{text-align:left}
-@media(max-width:900px){.side{left:-260px}.main{margin-left:0}body.showside .side{left:0}.ed{grid-template-columns:1fr;height:auto}.fgrid{grid-template-columns:1fr}.brand{width:auto}}
+@media(max-width:900px){.side{left:-260px}.main{margin-left:0}body.showside .side{left:0}.ed{grid-template-columns:minmax(0,1fr);height:auto}.ed .pick{height:auto;max-height:55vh}.ed .spl{display:none}.ed .rp,.ed .lines{margin-top:6px}.fgrid{grid-template-columns:1fr}.brand{width:auto}}
 @media print{.top,.side,.toolbar,.pager,.no-print{display:none!important}.main{margin:0;padding:0}}
 </style>
 </head>
@@ -615,7 +628,7 @@ const CRUD='read create edit delete';
 const FN=[['Báo cáo tài chính KQKD','ReportTC.KQKD'],['Báo cáo tài chính Thu nhập','ReportTC.ThuNhap'],['Báo cáo tổng doanh thu','ReportAll.Revenue'],['Báo cáo chi phí vật dụng','ReportAll.ChiPhiVatDung'],['Báo cáo kinh doanh','ReportAll'],['Báo cáo kinh doanh danh sách khách hàng','ReportAll.ReportCustomer','read excel'],['Báo cáo nhân viên','ReportStaff','read readStaff'],['Báo cáo nhân viên khách hàng','ReportStaff.Staff_CustomerStaff'],['Báo cáo nhân viên doanh thu','ReportStaff.RevenueStaff'],['Báo cáo nhân viên doanh thu hóa đơn','ReportStaff.RevenueBillStaff'],['Báo cáo nhân viên doanh thu khách hàng','ReportStaff.RevenueCustomerStaff'],['Báo cáo nhân viên sản lượng','ReportStaff.SanLuongStaff'],['Báo cáo tài chính','ReportTC'],['Báo cáo tài chính chi phí','ReportTC.ChiPhi'],['Báo cáo tổng doanh thu hóa đơn','ReportAll.RevenueBill'],['Báo cáo tổng doanh thu khách hàng','ReportAll.RevenueCustomer'],['Báo cáo tổng giá vốn','ReportAll.GiaVon','read edit'],['Báo cáo tổng sản lượng','ReportAll.SanLuong'],['Chi phí','Payment',CRUD],['Công văn công ty','Document',CRUD],['Hóa đơn mua hàng','Wh_BillPurchase',CRUD],['KPI BGD','PlanBGD',CRUD+' XacNhan DanhGia ViewAll'],['KPI Bộ phận','PlanBP',CRUD+' XacNhan DanhGia ViewAll'],['Link3','Link3'],['Lương nhân viên','SalaryStaff','create edit delete Approve ApprovePaid ViewAll'],['Lập báo cáo nhân viên','ReportWork',CRUD+' Approve XacNhan DanhGia'],['Lập kế hoạch','Plan',CRUD+' Approve XacNhan DanhGia ViewAll'],['Ngày nghỉ nhân viên','Staff_DayOff',CRUD+' Approve XacNhan'],['Phiếu chi','PhieuChi',CRUD+' Approve ApprovePaid'],['Phiếu thu','PhieuThu',CRUD+' Approve ApprovePaid'],['Phân bổ ngoài','PhanBoNgoai',CRUD+' Approve ApprovePaid'],['TK Công nợ khách hàng','Report.DeptCustomer','read readStaff'],['TK Công nợ nhà cung cấp','Report.DeptSupplier'],['TK Xuất kho','Report.XK'],['TK nhập xuất tồn','Report.NXT'],['TK phiếu nhập','Report.NK'],['TK tỉ lệ nợ','Report.TLNAll'],['Theo dõi khách hàng','PotentialCustomer',CRUD],['Thiết lập tiêu chí','PlanCatalog',CRUD],['Thu nhập','Receipt',CRUD],['Thống kê lương','SalaryStaffReport'],['Thưởng chiết khấu khách hàng','CustomerDiscount',CRUD],['Tiêu chí lương','SalaryCatalog',CRUD],['Tiêu chí báo cáo','ReportWorkCatalog',CRUD],['Tạm ứng','TamUng',CRUD+' Approve ApprovePaid'],['Xem kế hoạch KPI','Plan.KPI'],['Xin duyệt hồ sơ','Document_Staffs',CRUD+' Approve XacNhan ApproveKT'],['Đơn mua hàng','Wh_OrderPurchase',CRUD+' Approve ApprovePaid Import OrderEditNew IsGV'],['Đơn hàng','Wh_Order',CRUD+' Approve ApprovePaid Export OrderEditNew'],['Dịch chuyển kho > Chi tiết','Wh_Store_StockMove_Detail',CRUD],['Kiểm kho','Wh_Store_StockControl',CRUD+' adjust'],['Cấu hình số phiếu','AutoCode',CRUD],['Khách hàng','Customer',CRUD+' AnSP excel'],['Nhà cung cấp','Supplier',CRUD],['Nhóm sản phẩm','Pr_ProductGroup',CRUD],['Đơn vị tính','Pr_Unit',CRUD],['Sản phẩm','Pr_Product',CRUD+' IsGV AnSP'],['Nhân viên','Staff',CRUD+' Permission'],['Chuyển kho','Wh_Store_Transferred',CRUD],['Nhóm nhân viên','StaffRole',CRUD],['Hóa đơn','Wh_Bill',CRUD],['Chức năng','StaffPermission',CRUD],['Cấu hình sản phẩm','Wh_Store_Product',CRUD],['Thu nợ','DeptReceipt',CRUD],['Trả nợ','DeptPay',CRUD],['In ấn email','Print_Excel','create edit delete'],['Nhập kho','Wh_Store_Imported',CRUD+' IsGV Approve Import'],['Nhập kho khách hàng','Wh_Store_ImportedReturn',CRUD],['Xuất kho','Wh_Store_Exported',CRUD+' Approve Export'],['Lịch làm việc','Staff_Work_Schedule',CRUD],['Ngành hàng','Pr_NganhHang',CRUD],['Nhà kho','Wh_Store',CRUD],['Dịch chuyển kho','Wh_Store_StockMove',CRUD]].map(([n,t,a])=>({n,t,a:(a||'read').split(' ')}));
 const FNT=Object.fromEntries(FN.map(x=>[x.t,x]));
 const TBL={customer:'Customer',supplier:'Supplier',receiver:'PhieuChi',sender:'PhieuThu',staffRole:'StaffRole',staff:'Staff',nganhHang:'Pr_NganhHang',productGroup:'Pr_ProductGroup',unit:'Pr_Unit',product:'Pr_Product',store:'Wh_Store',autoCode:'AutoCode',customerCatalog:'PotentialCustomer',customerHM:'PotentialCustomer',potentialCustomer:'PotentialCustomer',document:'Document',documentStaff:'Document_Staffs',planCatalog:'PlanCatalog',plan:'Plan',reportWorkCatalog:'ReportWorkCatalog',reportWork:'ReportWork',order:'Wh_Order',orderPurchase:'Wh_OrderPurchase',wh_Bill:'Wh_Bill',wh_BillPurchase:'Wh_BillPurchase',customerDiscount:'CustomerDiscount',imported:'Wh_Store_Imported',importedCustomer:'Wh_Store_ImportedReturn',exported:'Wh_Store_Exported',stockControl:'Wh_Store_StockControl',phieuThu:'PhieuThu',phieuChi:'PhieuChi',tamUng:'TamUng',phanBoNgoai:'PhanBoNgoai',dayOff:'Staff_DayOff',salaryCatalog:'SalaryCatalog',salary:'SalaryStaff',cost:'Payment',payment:'Payment',income:'Receipt',receipt:'Receipt',deptReceipt:'DeptReceipt',deptPayment:'DeptPay'};
-const RT={'dashboard/main':'*','dashboard/productInventorySmallerThanMin':'*','dashboard/productInventoryGreaterThanMax':'*','plan/indexBGD':'PlanBGD','plan/indexBP':'PlanBP','warehouse/product/index':'Wh_Store_Product','warehouse/syncNXT':'Wh_Store_Imported/Import','catalog/syncProduct':'Pr_Product/create','catalog/staffPermission/index':'StaffPermission','catalog/print_excel/create':'Print_Excel','report/inventoryAll':'Report.NXT','report/inventoryKG':'Report.NXT','report/reportAll':'ReportAll','report/reportTC':'ReportTC','report/reportStaff':'ReportStaff','report/deptCustomer':'Report.DeptCustomer','report/deptSupplier':'Report.DeptSupplier','staff_DayOff/report':'Staff_DayOff','salary/report':'SalaryStaffReport','report/imported':'Report.NK','report/exported':'Report.XK'};
+const RT={'dashboard/main':'*','dashboard/productInventorySmallerThanMin':'Pr_Product','dashboard/productInventoryGreaterThanMax':'Pr_Product','plan/indexBGD':'PlanBGD','plan/indexBP':'PlanBP','warehouse/product/index':'Wh_Store_Product','warehouse/syncNXT':'Wh_Store_Imported/Import','catalog/syncProduct':'Pr_Product/create','catalog/staffPermission/index':'StaffPermission','catalog/print_excel/create':'Print_Excel','report/inventoryAll':'Report.NXT','report/inventoryKG':'Report.NXT','report/reportAll':'ReportAll','report/reportTC':'ReportTC','report/reportStaff':'ReportStaff','report/deptCustomer':'Report.DeptCustomer','report/deptSupplier':'Report.DeptSupplier','staff_DayOff/report':'Staff_DayOff','salary/report':'SalaryStaffReport','report/imported':'Report.NK','report/exported':'Report.XK'};
 ROUTES['report/imported'].perm='report/imported';ROUTES['report/exported'].perm='report/exported';
 for(const k in M)RT[M[k].route]??=TBL[k];
 const pkey=t=>t.replace(/\./g,'~');
@@ -627,7 +640,7 @@ const tableOf=(k,r)=>k==='plan'?({BGD:'PlanBGD',BP:'PlanBP'}[r?.kind]||'Plan'):T
 const FACT={'documentStaff.ktConfirm':'ApproveKT','documentStaff.confirm':'XacNhan','dayOff.confirmed':'XacNhan','order.cashConfirmed':'ApprovePaid','phieuThu.confirmed':'ApprovePaid','phieuChi.confirmed':'ApprovePaid','tamUng.confirmed':'ApprovePaid','phanBoNgoai.confirmed':'ApprovePaid','salary.confirmed':'ApprovePaid','imported.done':'Import','exported.done':'Export','order.ckT':'OrderEditNew','order.ckTT':'OrderEditNew','product.hidden':'AnSP','customer.hidden':'AnSP','stockControl.adjustDate':'adjust','plan.bgdComment':'DanhGia','reportWork.bgdComment':'DanhGia'};
 const factOf=(k,f)=>f==='approved'?'Approve':FACT[k+'.'+f];
 const COST={product:['cost','priceIn'],imported:['price','amount','total'],orderPurchase:['price','amount','total','debt']};
-const hideCost=(k,f)=>!!COST[k]?.includes(f)&&!allow(TBL[k],'IsGV');
+const hideCost=(k,f)=>(k==='staff'&&f==='salaryBase'&&!allow('SalaryStaff'))||!!COST[k]?.includes(f)&&!allow(TBL[k],'IsGV');
 const seeCost=()=>allow('ReportAll.GiaVon');
 const flag=(r,a,b)=>r?.isAdmin||r?.[a]||(r?.[a]===undefined&&b&&r?.[b]);
 const isMine=r=>r.staffId===ST.me.id||r.createdBy===ST.me.id;
@@ -958,6 +971,18 @@ function paidFor(key,d){if(!d.id)return key==='wh_Bill'||key==='wh_BillPurchase'
  if(key==='orderPurchase')return Store.all('phieuChi').filter(p=>(p.orderPurchaseId||Store.get('wh_BillPurchase',p.purchaseBillId)?.orderPurchaseId)===d.id).reduce((s,p)=>s+(+p.amount||0),0)+Store.all('wh_BillPurchase').filter(p=>p.orderPurchaseId===d.id).reduce((s,p)=>s+(+p.paid||0),0);
  if(key==='wh_BillPurchase')return (+d.paid||0)+Store.all('phieuChi').filter(p=>p.purchaseBillId===d.id).reduce((s,p)=>s+(+p.amount||0),0);return 0}
 
+// Thanh kéo co giãn trong màn hình lập đơn; nhớ kích thước trên từng máy
+function bindSplit(ed){
+ const K={v:['--rw','px','ideco_rw'],h:['--ph','%','ideco_ph']},load=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
+ const set=(t,n,keep)=>{const [p,u,k]=K[t],r=ed.getBoundingClientRect();n=t==='v'?Math.min(Math.max(n,240),Math.max(240,r.width-360)):Math.min(Math.max(n,15),80);ed.style.setProperty(p,n+u);if(keep)try{localStorage.setItem(k,Math.round(n*10)/10)}catch(e){}};
+ for(const t in K){const n=load(K[t][2]);if(n)set(t,n)}
+ $$('.spl',ed).forEach(b=>{const t=b.dataset.spl,at=e=>{const r=(t==='v'?ed:b.parentElement).getBoundingClientRect();return t==='v'?r.right-e.clientX-10:(e.clientY-r.top)/r.height*100};
+  const now=()=>{const r=(t==='v'?$('.rp',ed):$('.pick',ed)).getBoundingClientRect();return t==='v'?r.width:r.height/b.parentElement.getBoundingClientRect().height*100};
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');document.body.classList.add('drag');b.onpointermove=x=>set(t,at(x));
+   b.onpointerup=b.onpointercancel=x=>{b.onpointermove=b.onpointerup=b.onpointercancel=null;b.classList.remove('on');document.body.classList.remove('drag');set(t,now(),1)}};
+  b.ondblclick=()=>{ed.style.removeProperty(K[t][0]);try{localStorage.removeItem(K[t][2])}catch(e){}};
+  b.onkeydown=e=>{const s={ArrowLeft:20,ArrowRight:-20,ArrowUp:-3,ArrowDown:3}[e.key];if(s&&(t==='v')===/Left|Right/.test(e.key)){e.preventDefault();set(t,now()+s,1)}}})
+}
 function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Store.get(key,id)||{})):null;const original=Store.get(key,id);let saving=false;
  if(id&&!d){$('#view').innerHTML='<div class="wrap">Không tìm thấy chứng từ.</div>';return}
  const isNew=!d;
@@ -968,21 +993,25 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
  ST.editing=true;
  const hdr=m.fields.map(f=>({...f,lock:locked||!mayField(key,f,isNew?null:original)})).filter(f=>!['code','qty','total','debt','createdBy','subtotal','dueDate'].includes(f.k)&&!(f.ro&&['billDate','exportDate'].includes(f.k)&&isNew)&&f.k!=='mst'&&!(['ckT','ckTT','ckBC'].includes(f.k)));
  const linesCols=m.L.filter(c=>!hideCost(key,c.k));
- $('#view').innerHTML=`<div class="ed-h"><div class="tt">${isNew?'Thêm mới':'Sửa'} ${esc(m.title.replace(/^Danh sách /,''))} [${esc(d.code||'')}] ${locked?'<span class="lbl red">CHỈ XEM</span>':''}</div>
+ $('#view').innerHTML=`<div class="ed-h"><div class="tt">${isNew?'Thêm mới':'Sửa'} ${esc(m.title.replace(/^Danh sách /,''))} ${d.code?esc(d.code)+' ':''}<span id="eKN"></span> ${locked?'<span class="lbl red">CHỈ XEM</span>':''}</div>
   ${locked?'':`<button class="btn success" id="eSave">💾 Lưu [F9]</button><button class="btn info" id="eSaveP">🖨 Lưu & in [F10]</button>`}<button class="btn danger" id="eBack">⟲ Trở lại [ESC]</button></div>
  <div class="ed"><div class="lp">
-  <div class="box pick"><div class="row" style="margin-bottom:6px">${!locked&&can(M.product.route,'create')?'<button class="btn info" id="newProd">＋ Sản phẩm</button>':''}${!locked&&m.F.storeId&&can(M.store.route,'create')?'<button class="btn" id="newStore">＋ Khai báo kho</button>':''}${['imported','exported'].includes(key)?'<small>Đánh dấu '+(key==='imported'?'Nhập':'Xuất')+' kho để cập nhật tồn. Bỏ trống để lưu nháp.</small>':''}</div><div class="row"><select class="inp" id="eNH" style="flex:1"><option value="">Chọn ngành hàng</option>${Store.all('nganhHang').map(n=>`<option value="${n.id}">${esc(n.name)}</option>`).join('')}</select>
-   <select class="inp" id="eNG" style="flex:1"><option value="">Chọn nhóm</option></select><input class="inp" id="eSP" placeholder="Tìm kiếm sản phẩm (F2)" style="flex:1.3"></div>
-   <table class="grid" style="margin-top:8px"><thead><tr><th>Mã SP</th><th>Tên SP</th><th>ĐVT</th><th>Giá bán</th><th>Tồn kho</th></tr></thead><tbody id="ePick"></tbody></table></div>
-  <div class="box lines"><table class="grid"><thead><tr><th>#</th><th style="min-width:220px">Hàng hóa</th>${linesCols.map(c=>`<th>${esc(c.l)}</th>`).join('')}<th></th></tr></thead><tbody id="eLines"></tbody><tfoot id="eFoot"></tfoot></table></div>
+  <div class="box pick"><div class="row" style="margin-bottom:6px">${!locked&&can(M.product.route,'create')?'<button class="btn info" id="newProd">＋ Sản phẩm</button>':''}${!locked&&m.F.storeId&&can(M.store.route,'create')?'<button class="btn" id="newStore">＋ Khai báo kho</button>':''}${['imported','exported'].includes(key)?'<small>Đánh dấu '+(key==='imported'?'Nhập':'Xuất')+' kho để cập nhật tồn. Bỏ trống để lưu nháp.</small>':''}</div><div class="row">${m.F.storeId?`<select class="inp" id="eKho" style="flex:1" title="Kho" ${locked?'disabled':''}></select>`:''}<select class="inp" id="eNH" style="flex:1" title="Ngành hàng"></select>
+   <select class="inp" id="eNG" style="flex:1" title="Nhóm sản phẩm"></select><input class="inp" id="eSP" placeholder="Tìm kiếm sản phẩm (F2)" style="flex:1.3"><label><input type="checkbox" id="eTon"> Còn tồn</label></div>
+   <table class="grid" style="margin-top:8px"><thead><tr><th>Mã SP</th><th>Tên SP</th><th>ĐVT</th><th>Giá bán</th><th>Tồn kho</th><th></th></tr></thead><tbody id="ePick"></tbody></table></div>
+  <div class="spl h" data-spl="h" role="separator" aria-orientation="horizontal" tabindex="0" title="Kéo để đổi chiều cao, bấm đúp để về mặc định"></div>
+  <div class="box lines"><table class="grid"><thead><tr><th>#</th><th style="min-width:170px">Hàng hóa</th>${linesCols.map(c=>`<th>${esc(c.l)}</th>`).join('')}<th></th></tr></thead><tbody id="eLines"></tbody><tfoot id="eFoot"></tfoot></table></div>
  </div>
+ <div class="spl v" data-spl="v" role="separator" aria-orientation="vertical" tabindex="0" title="Kéo để đổi chiều rộng, bấm đúp để về mặc định"></div>
  <div class="rp" id="eRight"></div></div>`;
+ bindSplit($('.ed'));
  // right panel
  const RP=$('#eRight');
- RP.innerHTML=`<div style="font-weight:700;margin-bottom:10px">Thông tin ${key==='order'?'đơn hàng':'chứng từ'}</div>`+hdr.map(f=>{
-  if(f.t==='bool')return `<div class="fr"><label>${esc(f.l)}</label><div>${fieldInput(Object.assign({},f,{l:''}),d[f.k])}</div></div>`;
-  return `<div class="fr"><label>${esc(f.l)}${f.req?' <span class="req" style="color:red">*</span>':''}</label><div style="display:flex;gap:4px">${fieldInput(f,d[f.k])}${f.k==='customerId'?'<button class="btn info" id="eAddC" title="Thêm khách hàng">+</button>':''}</div></div>`}).join('')+
-  `<hr style="border:none;border-top:1px solid #eee"><div id="eTot"></div>`;
+ const frHTML=f=>f.t==='bool'?`<div class="fr"><label>${esc(f.l)}</label><div>${fieldInput({...f,l:''},d[f.k])}</div></div>`:`<div class="fr"><label>${esc(f.l)}${f.req?' <span class="req" style="color:red">*</span>':''}</label><div style="display:flex;gap:4px">${fieldInput(f,d[f.k])}${f.k==='customerId'&&!locked&&can(M.customer.route,'create')?'<button class="btn info" id="eAddC" title="Thêm khách hàng">+</button>':''}</div></div>`;
+ const H=k=>{const f=hdr.find(x=>x.k===k);return f?frHTML(f):''},hr='<hr style="border:none;border-top:1px solid #eee">';
+ if(key==='order'){const top=['customerId','thuHo','kyGui','datThuoc','date','note','debtType'];
+  RP.innerHTML=`<div style="font-weight:700;margin-bottom:10px">Thông tin đơn hàng</div>${H('customerId')}<div class="chk3">${top.slice(1,4).map(k=>hdr.find(f=>f.k===k)).filter(Boolean).map(f=>fieldInput(f,d[f.k])).join('')}</div>${H('date')}${H('note')}${hr}<div id="eTot"></div>${H('debtType')}<div id="eTot2"></div><details class="more" ${isNew?'':'open'}><summary>Nhân viên, kho, xác nhận, duyệt</summary>${hdr.filter(f=>!top.includes(f.k)).map(frHTML).join('')}</details>`}
+ else RP.innerHTML=`<div style="font-weight:700;margin-bottom:10px">Thông tin chứng từ</div>`+hdr.map(frHTML).join('')+hr+'<div id="eTot"></div>';
  $$('.fr .inp',RP).forEach(i=>i.style.width='100%');
  for(const f of hdr)if(f.lock){const el=$('#f_'+f.k,RP);if(el)el.disabled=true}
  bindRefs(RP);
@@ -993,26 +1022,34 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
   if(key==='order'){h=`<div class="fr"><label>Cộng tiền</label><div class="val">${fN(d.subtotal)}</div></div>
    <div class="fr"><label>CK thưởng(%)</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" id="eCkT" value="${d.ckT||0}" style="width:90px;text-align:right"> <span class="val">${fN(d.ckTAmt)}</span></div></div>
    <div class="fr"><label>CK thưởng thêm(%)</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" id="eCkTT" value="${d.ckTT||0}" style="width:90px;text-align:right"> <span class="val">${fN(d.ckTTAmt)}</span></div></div>
-   <div class="fr"><label>Tổng tiền thanh toán</label><div class="val">${fN(d.total)}</div></div>
-   <div class="fr"><label>Hạn thanh toán</label><div class="val">${fD(d.dueDate)}</div></div>
+   <div class="fr"><label>Tổng tiền thanh toán</label><div class="val">${fN(d.total)}</div></div>`;
+   $('#eTot2').innerHTML=`<div class="fr"><label>Hạn thanh toán</label><div class="val">${fD(d.dueDate)}</div></div>
    <div class="fr"><label>Tổng tiền phải thanh toán</label><div class="val" style="color:var(--red);font-size:16px">${fN(d.total-(paidFor(key,d)))}</div></div>
    <div class="fr"><label>CK báo cáo</label><input class="inp" id="eCkBC" value="${d.ckBC||0}" style="width:120px;text-align:right"></div>`}
   else h=`<div class="fr"><label>Tổng số lượng</label><div class="val">${fN(d.qty,2)}</div></div><div class="fr"><label>Tổng tiền</label><div class="val" style="color:var(--red);font-size:16px">${fN(d.total)}</div></div>${d.dueDate&&m.F.debtType?`<div class="fr"><label>Hạn thanh toán</label><div class="val">${fD(d.dueDate)}</div></div>`:''}`;
   $('#eTot').innerHTML=h;
   ['eCkT','eCkTT','eCkBC'].forEach(i=>{const el=$('#'+i);if(el&&(locked||(i!=='eCkBC'&&!isNew&&!allow('Wh_Order','OrderEditNew'))))el.disabled=true;if(el)el.onchange=()=>{d[{eCkT:'ckT',eCkTT:'ckTT',eCkBC:'ckBC'}[i]]=toNum(el.value);drawTot()}})}
- RP.addEventListener('change',e=>{if(!e.target.closest('#eTot'))drawTot()});
+ RP.addEventListener('change',e=>{if(!e.target.closest('#eTot,#eTot2'))drawTot()});
  RP.addEventListener('blur',e=>{if(e.target.dataset&&e.target.dataset.ref)setTimeout(()=>{drawTot();if(e.target.id==='f_customerId')repriceLines()},200)},true);
  // product picker
  const ng=$('#eNG');
- $('#eNH').onchange=()=>{ng.innerHTML='<option value="">Chọn nhóm</option>'+Store.all('productGroup').filter(g=>!$('#eNH').value||g.nganhHangId===$('#eNH').value).map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');drawPick()};
- $('#eNH').onchange();ng.onchange=drawPick;$('#eSP').oninput=debounce(drawPick,150);
+ const opts=(ph,a,v)=>`<option value="">${ph}</option>`+a.sort((x,y)=>String(x.name).localeCompare(String(y.name),'vi')).map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc((x.code?x.code+'-':'')+x.name)}</option>`).join('');
+ function pool(){const stk=$('#eTon').checked?stockMap(curStore()):null;return Store.all('product').filter(p=>!p.hidden&&(!stk||stk[p.id]>0))}
+ function loadCats(){const sid=curStore(),P=pool(),nh=$('#eNH').value,g=ng.value,N=new Set(P.map(p=>p.nganhHangId));
+  if($('#eKho'))$('#eKho').innerHTML=opts('Chọn kho',[...myStores(),...(sid&&!myStores().some(s=>s.id===sid)&&Store.get('store',sid)?[Store.get('store',sid)]:[])],sid);
+  $('#eKN').textContent=m.F.storeId&&sid?'['+refName('store',sid)+']':'';
+  $('#eNH').innerHTML=opts('Chọn ngành hàng',Store.all('nganhHang').filter(n=>N.has(n.id)),nh);
+  const cur=$('#eNH').value,Q=new Set(P.filter(p=>!cur||p.nganhHangId===cur).map(p=>p.groupId));
+  ng.innerHTML=opts('Chọn nhóm',Store.all('productGroup').filter(x=>Q.has(x.id)),g);drawPick()}
+ if($('#eKho'))$('#eKho').onchange=e=>{const f=$('#f_storeId',RP);if(f){f.dataset.id=e.target.value;f.value=refName('store',e.target.value)}d.storeId=e.target.value;loadCats();drawTot()};
+ $('#eNH').onchange=()=>{ng.value='';loadCats()};$('#eTon').onchange=loadCats;ng.onchange=()=>drawPick();$('#eSP').oninput=debounce(()=>drawPick(),150);
  $('#eSP').onkeydown=e=>{if(e.key==='Enter'){const f=$('#ePick tr[data-p]');if(f){addProd(f.dataset.p);$('#eSP').select()}}};
  function curStore(){return (($('#f_storeId',RP)||{}).dataset||{}).id||d.storeId||ST.store}
  function drawPick(){const q=norm($('#eSP').value),nh=$('#eNH').value,g=ng.value;
-  let a=Store.all('product').filter(p=>!p.hidden&&(!nh||p.nganhHangId===nh)&&(!g||p.groupId===g)&&(!q||norm(p.code+' '+p.name+' '+(p.barcode||'')).includes(q)));
+  let a=pool().filter(p=>(!nh||p.nganhHangId===nh)&&(!g||p.groupId===g)&&(!q||norm(p.code+' '+p.name+' '+(p.barcode||'')).includes(q)));
   const stk=stockMap(curStore());
-  $('#ePick').innerHTML=a.slice(0,80).map(p=>`<tr data-p="${p.id}" style="cursor:pointer"><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(refName('unit',p.unitId))}</td><td class="n">${fN(p.priceSale)}</td><td class="n">${fN(stk[p.id]||0,2)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Không có sản phẩm. Gõ tên hoặc mã để tìm.</td></tr>'}
- $('#ePick').onclick=e=>{const tr=e.target.closest('tr[data-p]');if(tr&&!locked)addProd(tr.dataset.p)};
+  $('#ePick').innerHTML=a.slice(0,500).map(p=>`<tr data-p="${p.id}"><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(refName('unit',p.unitId))}</td><td class="n">${fN(p.priceSale)}</td><td class="n">${fN(stk[p.id]||0,2)}</td><td style="text-align:center">${locked?'':`<button class="btn sm success" data-add title="Thêm vào ${key==='order'?'đơn':'phiếu'}" aria-label="Thêm ${esc(p.name)}">＋</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Không có sản phẩm. Gõ tên hoặc mã để tìm.</td></tr>'}
+ $('#ePick').onclick=e=>{const b=e.target.closest('[data-add]');if(b)addProd(b.closest('tr').dataset.p)};$('#ePick').ondblclick=e=>{const tr=e.target.closest('tr[data-p]');if(tr&&!locked&&!e.target.closest('button'))addProd(tr.dataset.p)};
  function defPrice(p){if(['imported','orderPurchase','wh_BillPurchase','importedCustomer'].includes(key))return +p.priceIn||+p.cost||0;
   const c=Store.get('customer',($('#f_customerId',RP)||{dataset:{}}).dataset.id);return c&&c.special&&+p.priceSpecial?+p.priceSpecial:(+p.priceSale||0)}
  function addProd(pid){const p=Store.get('product',pid);if(!p)return;const ex=d.lines.find(l=>l.productId===pid&&(!invKeys.includes(key)||key==='stockControl'));
@@ -1020,22 +1057,26 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
    if(key==='order'){l.priceOrig=defPrice(p);l.ckThang=0;l.ck=0;l.giftCS=0;l.giftMore=0}
    else if(key==='stockControl'){l.sysQty=stockMap(curStore())[pid]||0;l.actualQty=l.sysQty;delete l.qty}
    else{l.price=defPrice(p);if(linesCols.some(c=>c.k==='ck'))l.ck=0;if(linesCols.some(c=>c.k==='vat'))l.vat=0}
-   d.lines.push(l)}drawLines()}
+   d.lines.push(l)}drawLines();const i=d.lines.findIndex(l=>ex?l===ex:l===d.lines[d.lines.length-1]),tr=$(`#eLines tr[data-i="${i}"]`);if(tr){tr.classList.add('hit');tr.scrollIntoView({block:'nearest'})}}
  function repriceLines(){if(key!=='order'||!d.lines.length)return;d.lines.forEach(l=>{const p=Store.get('product',l.productId);if(p&&!l._manual)l.priceOrig=defPrice(p)});drawLines()}
  function drawLines(){d.lines.forEach(l=>calcLine(key,l));
-  $('#eLines').innerHTML=d.lines.map((l,i)=>{const p=Store.get('product',l.productId)||{};return `<tr data-i="${i}"><td>${i+1}</td><td><b>${esc(p.name||l.name||'?')}</b><br><small class="muted">${esc(p.code||'')} · ${esc(refName('unit',p.unitId))}</small></td>${linesCols.map(c=>{
-   const v=l[c.k];if(c.calc)return `<td class="n" data-c="${c.k}">${c.t==='money'?fN(v):fN(v,2)}</td>`;
+  $('#eLines').innerHTML=d.lines.map((l,i)=>{const p=Store.get('product',l.productId)||{};return `<tr data-i="${i}"><td>${i+1}</td><td><b>${esc(p.code||'')}</b><br>${esc(p.name||l.name||'?')}${p.unitId?' ('+esc(refName('unit',p.unitId))+')':''}</td>${linesCols.map(c=>{
+   const v=l[c.k],swap=key==='order'&&['price','priceOrig'].includes(c.k);if(swap?c.k==='priceOrig':c.calc)return `<td class="n" data-c="${c.k}">${fN(v,2)}</td>`;
    if(c.t==='date')return `<td><input type="date" class="t" data-k="${c.k}" value="${esc(v||'')}" ${locked?'disabled':''}></td>`;
    if(c.t==='text')return `<td><input class="t" data-k="${c.k}" value="${esc(v||'')}" ${locked?'disabled':''}></td>`;
-   return `<td><input data-k="${c.k}" value="${v==null?'':(c.t==='money'?fN(v,2):v)}" ${locked?'disabled':''}></td>`}).join('')}<td>${locked?'':`<button class="btn sm danger" data-rm="${i}">✕</button>`}</td></tr>`}).join('')||`<tr><td colspan="${linesCols.length+3}" class="muted" style="text-align:center;padding:16px">Chọn sản phẩm ở khung trên để thêm vào ${key==='order'?'đơn hàng':'chứng từ'}</td></tr>`;
+   return `<td><input data-k="${c.k}" value="${v==null?'':(c.t==='money'||c.t==='pct'?fN(v,2):v)}" ${locked?'disabled':''}></td>`}).join('')}<td style="width:38px">${locked?'':`${key==='stockControl'?'':`<button class="btn sm info" data-cp="${i}" title="Nhân đôi dòng" aria-label="Nhân đôi dòng">⧉</button> `}<button class="btn sm danger" data-rm="${i}" title="Xóa dòng" aria-label="Xóa dòng">🗑</button>`}</td></tr>`}).join('')||`<tr><td colspan="${linesCols.length+3}" class="muted" style="text-align:center;padding:16px">Bấm ＋ ở khung trên để thêm sản phẩm vào ${key==='order'?'đơn hàng':'chứng từ'}</td></tr>`;
   drawFoot();drawTot()}
  function drawFoot(){const sQ=d.lines.reduce((s,l)=>s+(+(key==='order'?l.totalQty:key==='stockControl'?l.diff:l.qty)||0),0),sA=d.lines.reduce((s,l)=>s+(+l.amount||0),0);
-  $('#eFoot').innerHTML=`<tr><td></td><td>Tổng</td>${linesCols.map(c=>`<td class="n">${(c.k==='totalQty'||(key!=='order'&&c.k==='qty')||c.k==='diff')?fN(sQ,2):(c.k==='amount'?fN(sA):'')}</td>`).join('')}<td></td></tr>`}
+  $('#eFoot').innerHTML=`<tr><td></td><td>Tổng</td>${linesCols.map(c=>`<td class="n">${key==='order'&&['qty','giftCS','giftMore'].includes(c.k)?fN(d.lines.reduce((s,l)=>s+(+l[c.k]||0),0),2):(c.k==='totalQty'||(key!=='order'&&c.k==='qty')||c.k==='diff')?fN(sQ,2):(c.k==='amount'?fN(sA):'')}</td>`).join('')}<td></td></tr>`}
  $('#eLines').addEventListener('input',e=>{const inp=e.target.closest('input[data-k]');if(!inp)return;const tr=inp.closest('tr');const l=d.lines[+tr.dataset.i];const c=linesCols.find(x=>x.k===inp.dataset.k);
-  l[c.k]=(c.t==='text'||c.t==='date')?inp.value:toNum(inp.value);if(c.k==='priceOrig')l._manual=1;calcLine(key,l);
+  l[c.k]=(c.t==='text'||c.t==='date')?inp.value:toNum(inp.value);
+  // Sửa Giá thì tính ngược CK thẳng; giá cao hơn giá gốc thì lấy làm giá gốc mới
+  if(key==='order'&&c.k==='price'){const n=l.price,o=+l.priceOrig||0;l._manual=1;if(n<=o&&o)l.ckThang=+((1-n/o)*100).toFixed(6);else{l.priceOrig=n;l.ckThang=0}}
+  calcLine(key,l);
+  if(key==='order'){const set=(k,v)=>{const el=$(`input[data-k="${k}"]`,tr);if(el&&el!==inp)el.value=fN(v,2)};set('price',l.price);set('ckThang',l.ckThang);const o=$('td[data-c="priceOrig"]',tr);if(o)o.textContent=fN(l.priceOrig,2)}
   linesCols.filter(x=>x.calc).forEach(x=>{const td=$(`td[data-c="${x.k}"]`,tr);if(td)td.textContent=x.t==='money'?fN(l[x.k]):fN(l[x.k],2)});drawFoot();drawTot()});
  $('#eLines').addEventListener('focusout',e=>{const inp=e.target.closest('input[data-k]');if(!inp)return;const c=linesCols.find(x=>x.k===inp.dataset.k);if(c&&c.t==='money')inp.value=fN(toNum(inp.value),2)});
- $('#eLines').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){d.lines.splice(+b.dataset.rm,1);drawLines()}};
+ $('#eLines').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){d.lines.splice(+b.dataset.rm,1);return drawLines()}const c=e.target.closest('[data-cp]');if(c){d.lines.splice(+c.dataset.cp+1,0,clean(d.lines[+c.dataset.cp]));drawLines()}};
  async function save(print){if(saving)return;readHdr();
   for(const f of hdr){if(f.req&&!d[f.k])return toast('Vui lòng chọn/nhập: '+f.l,'warn')}
   if(m.F.storeId&&!d.storeId){if(ST.store)d.storeId=ST.store;else return toast('Hãy chọn kho','warn')}
@@ -1053,11 +1094,11 @@ function docEditor(key,id){const m=M[key];let d=id?JSON.parse(JSON.stringify(Sto
  if($('#eSave')){$('#eSave').onclick=()=>save(false);$('#eSaveP').onclick=()=>save(true)}
  $('#eBack').onclick=()=>{ST.editing=false;history.length>1?history.back():go(m.route)};
  ST.keyHandler=e=>{if($(".modal-bg"))return;if(!location.hash.includes(m.base))return;if(e.key==='F9'&&!locked){e.preventDefault();save(false)}if(e.key==='F10'&&!locked){e.preventDefault();save(true)}if(e.key==='F2'){e.preventDefault();$('#eSP').focus()}if(e.key==='Escape'&&!$('.modal-bg')){ST.editing=false;go(m.route)}};
- drawPick();drawLines();
- ST.refresh=drawPick;
- if($('#f_storeId',RP))$('#f_storeId',RP).addEventListener('change',drawPick);
- if($('#newProd'))$('#newProd').onclick=()=>formModal('product',null,{onSaved:p=>{drawPick();addProd(p.id)}});
- if($('#newStore'))$('#newStore').onclick=()=>formModal('store',null,{onSaved:s=>{const f=$('#f_storeId',RP);f.dataset.id=s.id;f.value=s.name;drawPick();drawTot()}});
+ loadCats();drawLines();
+ ST.refresh=loadCats;
+ if($('#f_storeId',RP))$('#f_storeId',RP).addEventListener('change',loadCats);
+ if($('#newProd'))$('#newProd').onclick=()=>formModal('product',null,{onSaved:p=>{loadCats();addProd(p.id)}});
+ if($('#newStore'))$('#newStore').onclick=()=>formModal('store',null,{onSaved:s=>{const f=$('#f_storeId',RP);f.dataset.id=s.id;f.value=s.name;loadCats();drawTot()}});
 
  if(isNew&&!d.storeId&&m.F.storeId)toast('Hãy chọn kho','warn');
 }
@@ -1080,7 +1121,7 @@ async function bulkFlag(key,ids,p){if(!ids.length)return toast('Chưa chọn dò
 function copyDoc(key,id){const s=Store.get(key,id);const d=JSON.parse(JSON.stringify(s));['id','code','createdAt','createdBy','approved','confirmed','cashConfirmed','billDate','exportDate','comments','done'].forEach(k=>delete d[k]);d.lines?.forEach(l=>delete l.unitCost);d.date=nowISO();d.status=OPT.orderStatus[0];ST.prefill={key,data:d};go(M[key].base+'/create')}
 function fromDoc(src,id,dst){const s=Store.get(src,id);const d={lines:JSON.parse(JSON.stringify(s.lines||[])).map(l=>({productId:l.productId,qty:dst==='exported'?(l.totalQty||l.qty):l.qty,price:l.price,ck:dst==='exported'||dst==='imported'?undefined:l.ck,vat:l.vat})),storeId:s.storeId||ST.store,date:nowISO(),staffId:s.staffId||ST.me.id};
  if(src==='orderPurchase'){d.supplierId=s.supplierId;d.orderPurchaseId=id;if(dst==='imported')d.type='Nhập mua hàng';else{d.debtType=s.debtType}}
- if(src==='order'){d.customerId=s.customerId;d.orderId=id;if(dst==='exported'){d.type=s.kyGui?'Xuất ký gửi':'Xuất bán hàng';d.lines.forEach(l=>{const ol=s.lines.find(x=>x.productId===l.productId);l.price=ol?Math.round((ol.amount||0)/Math.max(1,ol.totalQty||1)):0})}
+ if(src==='order'){d.customerId=s.customerId;d.orderId=id;if(dst==='exported'){d.type=s.kyGui?'Xuất ký gửi':'Xuất bán hàng';d.lines.forEach((l,i)=>{const ol=s.lines[i];l.price=ol?Math.round((ol.amount||0)/Math.max(1,ol.totalQty||1)):0})}
   else{d.debtType=s.debtType;const f=(1-(+s.ckT||0)/100)*(1-(+s.ckTT||0)/100);d.lines=s.lines.map(l=>({productId:l.productId,qty:l.qty,price:l.price,ck:Math.round(10000*100*(1-(1-(+l.ck||0)/100)*f))/10000}))}}
  d.lines.forEach(l=>Object.keys(l).forEach(k=>l[k]===undefined&&delete l[k]));
  ST.prefill={key:dst,data:d};
@@ -1149,18 +1190,18 @@ function importExcel(key,file,opt={}){if(!window.XLSX)return toast('Chưa tải 
 /* =================== TỔNG QUAN =================== */
 const liveOrders=()=>Store.all('order').filter(o=>o.status!=='Hủy');
 function orderCost(o){return (o.lines||[]).reduce((s,l)=>s+(+l.totalQty||+l.qty||0)*(+(l.unitCost??Store.get('product',l.productId)?.cost)||0),0)}
-function dashboard(keep){const ms=monthStart(),t=today();const os=liveOrders().filter(o=>visibleRec(M.order,o));
+function dashboard(keep){const seeRev=allow('ReportAll'),seeOrd=allow('Wh_Order');const ms=monthStart(),t=today();const os=liveOrders().filter(o=>visibleRec(M.order,o));
  const mo=os.filter(o=>String(o.date).slice(0,10)>=ms&&String(o.date).slice(0,10)<=t);const rev=mo.reduce((s,o)=>s+(+o.total||0),0);
  const unconf=os.filter(o=>!o.confirmed).length;const overdue=os.filter(o=>(+o.debt||0)>0&&o.dueDate&&o.dueDate<t);
  const stk=stockMap(ST.store);const low=Store.all('product').filter(p=>!p.hidden&&+p.minStock&&(stk[p.id]||0)<+p.minStock).length;
- $('#view').innerHTML=`<div class="page-h">Dashboard</div><div class="dtabs"><a class="on" href="#/app/dashboard/main">Tổng quan</a><a href="#/app/dashboard/productInventorySmallerThanMin">Sản phẩm sắp hết</a><a href="#/app/dashboard/productInventoryGreaterThanMax">Sản phẩm vượt tồn tối đa</a></div><div class="wrap">
- <div class="notice">Hãy bấm Ctrl+Shift+R để cập nhật phần mềm mới nhất hoặc khi xảy ra lỗi</div><div id="dmedia"></div>
+ $('#view').innerHTML=`<div class="page-h">Dashboard</div><div class="dtabs"><a class="on" href="#/app/dashboard/main">Tổng quan</a>${allow('Pr_Product')?'<a href="#/app/dashboard/productInventorySmallerThanMin">Sản phẩm sắp hết</a><a href="#/app/dashboard/productInventoryGreaterThanMax">Sản phẩm vượt tồn tối đa</a>':''}</div><div class="wrap">
+ <div class="notice">Hãy bấm Ctrl+Shift+R để cập nhật phần mềm mới nhất hoặc khi xảy ra lỗi${Store.data._auth?.[ST.me.id]?.hash===OWNER.auth.hash?'<br><b>Bạn đang dùng mật khẩu ban đầu. <a href="#/app/account/info/stream" style="text-decoration:underline">Đổi mật khẩu</a> trước khi cho nhân viên dùng.</b>':''}</div><div id="dmedia"></div>
  <div class="qa">${can('order/index')?`<a href="#/app/order/create">🛒 Lập đơn bán hàng<small>Tạo đơn cho khách hàng (F9 lưu)</small></a><a href="#/app/order/index">📋 Danh sách đơn bán hàng<small>Xác nhận, duyệt, hóa đơn, xuất kho</small></a>`:''}${can('orderPurchase/index')?`<a href="#/app/orderPurchase/create">📦 Lập đơn mua hàng<small>Đặt hàng nhà cung cấp</small></a><a href="#/app/orderPurchase/index">📑 Danh sách đơn mua hàng<small>Theo dõi NCC, nhập kho, HĐ mua</small></a>`:''}</div>
- <div class="cards"><div class="card g">Doanh thu tháng này<b>${fN(rev)}</b></div><div class="card">Số đơn tháng này<b>${fN(mo.length)}</b></div><div class="card y">Đơn chưa xác nhận<b>${fN(unconf)}</b></div><div class="card r">Đơn quá hạn thanh toán<b>${fN(overdue.length)}</b><small>${fN(overdue.reduce((s,o)=>s+(+o.debt||0),0))} đ</small></div><div class="card">Khách hàng<b>${fN(Store.all('customer').length)}</b></div><div class="card r">SP dưới tồn tối thiểu<b>${fN(low)}</b></div></div>
+ <div class="cards">${seeRev?`<div class="card g">Doanh thu tháng này<b>${fN(rev)}</b></div>`:''}${seeOrd?`<div class="card">Số đơn tháng này<b>${fN(mo.length)}</b></div><div class="card y">Đơn chưa xác nhận<b>${fN(unconf)}</b></div><div class="card r">Đơn quá hạn thanh toán<b>${fN(overdue.length)}</b><small>${fN(overdue.reduce((s,o)=>s+(+o.debt||0),0))} đ</small></div>`:''}${allow('Customer')?`<div class="card">Khách hàng<b>${fN(Store.all('customer').length)}</b></div>`:''}${allow('Pr_Product')?`<div class="card r">SP dưới tồn tối thiểu<b>${fN(low)}</b></div>`:''}</div>${seeRev?`
  <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px"><div class="panel"><div class="panel-h">Doanh thu 12 tháng</div><div class="panel-b"><canvas id="ch1" height="110"></canvas></div></div>
  <div class="panel"><div class="panel-h">Top nhân viên tháng</div><div class="panel-b" id="topNV"></div></div></div>
- <div class="panel"><div class="panel-h">Top 10 sản phẩm tháng (theo doanh thu)</div><div class="panel-b" id="topSP"></div></div>
- </div>`;mountMedia(keep);
+ <div class="panel"><div class="panel-h">Top 10 sản phẩm tháng (theo doanh thu)</div><div class="panel-b" id="topSP"></div></div>`:''}
+ </div>`;mountMedia(keep);ST.refresh=()=>{const y=scrollY;const old=$('#dmedia');dashboard(old);scrollTo(0,y)};if(!seeRev)return;
  const labels=[],vals=[];const d0=new Date();for(let i=11;i>=0;i--){const d=new Date(d0.getFullYear(),d0.getMonth()-i,1);const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;labels.push(pad(d.getMonth()+1)+'/'+d.getFullYear());vals.push(os.filter(o=>String(o.date).slice(0,7)===k).reduce((s,o)=>s+(+o.total||0),0))}
  if(window.Chart)new Chart($('#ch1'),{type:'bar',data:{labels,datasets:[{label:'Doanh thu',data:vals,backgroundColor:'#e52d27'}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fN(v)}}}}});
  const byS={};mo.forEach(o=>{byS[o.staffId]=(byS[o.staffId]||0)+(+o.total||0)});
@@ -1188,25 +1229,46 @@ function productConfigView(){const stk=stockMap(ST.store);const a=Store.all('pro
  $('#pcS').onclick=async()=>{const ch=[];a.forEach(p=>{const mn=toNum($(`[data-mn="${p.id}"]`).value),mx=toNum($(`[data-mx="${p.id}"]`).value);if(mn!==(+p.minStock||0)||mx!==(+p.maxStock||0))ch.push(Object.assign({},p,{minStock:mn,maxStock:mx}))});if(!ch.length)return toast('Không có thay đổi','warn');await Store.bulk('product',ch,Object.fromEntries(a.map(p=>[p.id,p])));dirty=false;productConfigView();toast('Đã lưu '+ch.length+' sản phẩm')}}
 
 /* =================== BÁO CÁO =================== */
-function rptShell(title,filters,run){const R=ST.grids['rpt_'+ST.route]=ST.grids['rpt_'+ST.route]||{from:monthStart(),to:today(),store:'',staff:'',party:''};
+const nxtRange=()=>{const c=Object.values(Store.data._nxt||{}).sort((a,b)=>a.asOf<b.asOf?1:-1)[0];return c?{from:c.from,to:c.to>today()?c.to:today()}:{}};
+function rptShell(title,filters,run){const R=ST.grids['rpt_'+ST.route]=ST.grids['rpt_'+ST.route]||{from:monthStart(),to:today(),store:'',staff:'',party:'',...(filters.includes('prod')?nxtRange():{})};
  $('#view').innerHTML=`<div class="page-h">${esc(title)}</div><div class="wrap"><div class="panel"><div class="panel-h">Tìm kiếm</div><div class="panel-b"><div class="row">
  ${filters.includes('date')?`Từ <input type="date" class="inp" id="rF" value="${R.from}"> đến <input type="date" class="inp" id="rT" value="${R.to}">`:''}
  ${filters.includes('month')?`Năm <input type="number" class="inp" id="rY" value="${R.year||new Date().getFullYear()}" style="width:90px">`:''}
  ${filters.includes('store')?`<select class="inp" id="rS"><option value="">Tất cả kho</option>${Store.all('store').map(s=>`<option value="${s.id}" ${R.store===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}
  ${filters.includes('staff')&&pickStaff()?`<select class="inp" id="rN"><option value="">Tất cả nhân viên</option>${Store.all('staff').map(s=>`<option value="${s.id}" ${R.staff===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}
- <button class="btn info" id="rGo">🔍 Xem báo cáo</button><button class="btn" id="rX">⬇ Excel</button><button class="btn" onclick="window.print()">🖨 In</button></div></div></div><div id="rOut"></div></div>`;
- let last=null;const exec=()=>{if($('#rF')){R.from=$('#rF').value;R.to=$('#rT').value}if($('#rY'))R.year=+$('#rY').value;if($('#rS'))R.store=$('#rS').value;if($('#rN'))R.staff=$('#rN').value;if(filters.includes('staff')&&!pickStaff())R.staff=ST.me.id;last=run(R)};
- $('#rGo').onclick=exec;$('#rX').onclick=()=>last&&exportExcel(title,last.head,last.rows);exec();ST.refresh=()=>{const el=$('#rS');if(el){const v=el.value;el.innerHTML='<option value="">Tất cả kho</option>'+Store.all('store').map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');el.value=v}exec()}}
+ ${filters.includes('prod')?`<select class="inp" id="rNH"><option value="">Tất cả ngành hàng</option>${Store.all('nganhHang').map(s=>`<option value="${s.id}" ${R.nh===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select><select class="inp" id="rNG"><option value="">Tất cả nhóm hàng</option>${Store.all('productGroup').map(s=>`<option value="${s.id}" ${R.ng===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select><input class="inp" id="rQ" placeholder="Nhập tên hoặc mã sản phẩm..." value="${esc(R.q||'')}" style="min-width:220px">`:''}
+ <button class="btn info" id="rGo">🔍 Xem báo cáo</button>${filters.includes('prod')&&can('warehouse/syncNXT')?'<a class="btn success" href="#/app/warehouse/syncNXT">🔄 Tải Excel ERP, đồng bộ</a>':''}<button class="btn" id="rX">⬇ Excel</button><button class="btn" onclick="window.print()">🖨 In</button></div></div></div><div id="rOut"></div></div>`;
+ let last=null;const exec=()=>{if($('#rF')){R.from=$('#rF').value;R.to=$('#rT').value}if($('#rY'))R.year=+$('#rY').value;if($('#rS'))R.store=$('#rS').value;if($('#rQ')){R.nh=$('#rNH').value;R.ng=$('#rNG').value;R.q=$('#rQ').value}if($('#rN'))R.staff=$('#rN').value;if(filters.includes('staff')&&!pickStaff())R.staff=ST.me.id;last=run(R)};
+ $('#rGo').onclick=exec;if($('#rQ'))$('#rQ').onkeydown=e=>{if(e.key==='Enter')exec()};
+ $('#rX').onclick=()=>last&&exportExcel(title,last.head,filters.includes('prod')?[...last.rows,last.head.map((h,i)=>i<5?'Tổng':last.rows.reduce((s,r)=>s+(+r[i]||0),0))]:last.rows);exec();ST.refresh=()=>{const el=$('#rS');if(el){const v=el.value;el.innerHTML='<option value="">Tất cả kho</option>'+Store.all('store').map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');el.value=v}exec()}}
 function tableHTML(head,rows,numCols,sumCols=[],title=''){return `<div class="panel">${title?`<div class="panel-h">${title}</div>`:''}<div class="gridwrap"><table class="grid"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${numCols.includes(i)?'n':''}">${numCols.includes(i)?fN(c,2):esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" class="muted" style="text-align:center;padding:16px">No items to display</td></tr>`}</tbody>${sumCols.length?`<tfoot><tr>${head.map((h,i)=>`<td class="n">${sumCols.includes(i)?fN(rows.reduce((s,r)=>s+(+r[i]||0),0),2):(i===0?'Tổng':'')}</td>`).join('')}</tr></tfoot>`:''}</table></div></div>`}
 const inR=(d,R)=>{d=String(d||'').slice(0,10);return d>=R.from&&d<=R.to};
+const NXT_HEAD=['STT','Mã SP','BarCode','Tên SP','ĐVT','Tồn đầu kỳ','Nhập kho','Nhập thu hồi','Tổng nhập','Xuất','Xuất ký gửi','Tổng xuất','Tồn cuối kỳ'];
+// Báo cáo N-X-T: cùng cột và cùng thứ tự dòng với file ERP đã đồng bộ
+function nxtReport(R){
+ const a=new Map(),g=p=>{let r=a.get(p);if(!r)a.set(p,r={o:0,in:0,th:0,out:0,kg:0,adj:0});return r},snaps=Object.entries(Store.data._nxt||{}).filter(([s])=>!R.store||s===R.store),rank=new Map();
+ for(const [,c] of snaps)(c.rows||[]).forEach(r=>{g(r[0]);if(!rank.has(r[0]))rank.set(r[0],rank.size)});
+ for(const x of movements()){if(R.store&&x.s!==R.store)continue;const r=g(x.p);
+  if(x.d<R.from)r.o+=x.q;else if(x.d<=R.to){if(x.kind==='in'||x.kind==='in_kg')r.in+=x.q;else if(x.kind==='in_th')r.th+=x.q;else if(x.kind==='out')r.out-=x.q;else if(x.kind==='out_kg')r.kg-=x.q;else r.adj+=x.q}}
+ const q=norm(R.q),z=n=>+n.toFixed(6),rows=[...a].map(([id,r])=>({id,r,p:Store.get('product',id)||{}})).filter(({p})=>(!R.nh||p.nganhHangId===R.nh)&&(!R.ng||p.groupId===R.ng)&&(!q||norm([p.code,p.name,p.barcode].join(' ')).includes(q)))
+  .sort((x,y)=>(rank.get(x.id)??1e9)-(rank.get(y.id)??1e9)||String(x.p.name||'').localeCompare(String(y.p.name||''),'vi'))
+  .map(({r,p},i)=>{const ti=r.in+r.th,to=r.out+r.kg;return [i+1,p.code||'',p.barcode||'',p.name||'?',refName('unit',p.unitId),z(r.o),z(r.in),z(r.th),z(ti),z(r.out),z(r.kg),z(to),z(r.o+ti-to+r.adj),z(r.adj)]});
+ const notes=snaps.map(([s,c])=>`${refName('store',s)}: số ERP kỳ ${fD(c.from)} - ${fD(c.to)}, mốc ${fDT(c.asOf)}`+(R.from!==c.from?' (chọn Từ ngày '+fD(c.from)+' để ra đúng cột đầu kỳ như file)':''));
+ return {rows,notes}
+}
+// So từng ô báo cáo với file vừa tải
+function checkNXT(rows,store,from,to){
+ const by=new Map(nxtReport({store,from,to}).rows.map(r=>[pcode(r[1]),r])),bad=[];
+ for(const e of rows){const r=by.get(pcode(e.code)),w=[e.o,e.i,e.th,e.i+e.th,e.x,e.kg,e.x+e.kg,e.close];if(!r||w.some((v,i)=>Math.abs(v-r[5+i])>1e-6))bad.push(e.code)}
+ return bad
+}
 function reportView(type){
  const T={nxt:'Báo cáo N-X-T',kg:'Báo cáo tồn ký gửi',tc:'Báo cáo tài chính – Kết quả kinh doanh',staff:'Báo cáo kinh doanh - Nhân viên',debtC:'Công nợ khách hàng',debtS:'Công nợ nhà cung cấp',tkImp:'Thống kê phiếu nhập kho',tkExp:'Thống kê phiếu xuất kho',dayoff:'Thống kê ngày nghỉ',salary:'Thống kê lương'}[type];
- const flt={nxt:['date','store'],kg:['date','store'],tc:['date'],staff:['date','staff'],debtC:['date','staff'],debtS:['date'],tkImp:['date','store'],tkExp:['date','store'],dayoff:['date','staff'],salary:['month','staff']}[type];
+ const flt={nxt:['date','store','prod'],kg:['date','store'],tc:['date'],staff:['date','staff'],debtC:['date','staff'],debtS:['date'],tkImp:['date','store'],tkExp:['date','store'],dayoff:['date','staff'],salary:['month','staff']}[type];
  rptShell(T,flt,R=>{let head,rows,num,sum,extra='';
- if(type==='nxt'){const mv=movements().filter(x=>!R.store||x.s===R.store);const a={};const g=p=>a[p]=a[p]||{o:0,in:0,th:0,out:0,kg:0,adj:0};
-  mv.forEach(x=>{const r=g(x.p);if(x.d<R.from)r.o+=x.q;else if(x.d<=R.to){if(x.kind==='in'||x.kind==='in_kg')r.in+=x.q;else if(x.kind==='in_th')r.th+=x.q;else if(x.kind==='out')r.out-=x.q;else if(x.kind==='out_kg')r.kg-=x.q;else r.adj+=x.q}});
-  head=['Mã SP','BarCode','Tên SP','ĐVT','Tồn đầu kỳ','Nhập kho','Nhập kho thu hồi','Tổng nhập','Xuất kho','Xuất kho ký gửi','Tổng xuất','Điều chỉnh kiểm kho','Tồn cuối kỳ'];
-  rows=Object.entries(a).map(([p,r])=>{const pr=Store.get('product',p)||{};const ti=r.in+r.th,to=r.out+r.kg;return [pr.code||'',pr.barcode||'',pr.name||'?',refName('unit',pr.unitId),r.o,r.in,r.th,ti,r.out,r.kg,to,r.adj,r.o+ti-to+r.adj]}).sort((x,y)=>String(x[0]).localeCompare(y[0]));num=[4,5,6,7,8,9,10,11,12];sum=num}
+ if(type==='nxt'){const x=nxtReport(R);head=NXT_HEAD;rows=x.rows;num=[5,6,7,8,9,10,11,12];sum=num;
+  if(rows.some(r=>r[13]))head=[...head,'Điều chỉnh kiểm kho'],num=[...num,13],sum=num;else rows.forEach(r=>r.length=13);
+  extra='<div class="muted" style="margin-bottom:8px">Danh sách ('+fN(rows.length)+')'+x.notes.map(n=>' · '+esc(n)).join('')+'</div>'}
  if(type==='kg'){const a={};const g=p=>a[p]=a[p]||{o:0,kg:0,sold:0,back:0};
   Store.all('exported').filter(x=>x.done&&x.type==='Xuất ký gửi'&&(!R.store||x.storeId===R.store)).forEach(x=>(x.lines||[]).forEach(l=>{const r=g(l.productId);const d=String(x.date).slice(0,10);if(d<R.from)r.o+=+l.qty||0;else if(d<=R.to)r.kg+=+l.qty||0}));
   Store.all('imported').filter(x=>x.done&&x.type==='Nhập ký gửi trả về'&&(!R.store||x.storeId===R.store)).forEach(x=>(x.lines||[]).forEach(l=>{const r=g(l.productId);const d=String(x.date).slice(0,10);if(d<R.from)r.o-=+l.qty||0;else if(d<=R.to)r.back+=+l.qty||0}));
@@ -1265,13 +1327,15 @@ function notifyPopup(){const t=today();const vis=k=>Store.all(k).filter(r=>visib
  const pc=vis('potentialCustomer').filter(p=>p.appointment&&p.appointment>=addDays(t,-1)&&p.appointment<=addDays(t,7)).sort((a,b)=>a.appointment>b.appointment?1:-1);
  const un=vis('order').filter(o=>!o.confirmed&&o.status!=='Hủy').sort((a,b)=>a.date>b.date?-1:1);
  const od=vis('order').filter(o=>(+o.debt||0)>0&&o.dueDate&&o.dueDate<t&&o.status!=='Hủy');
- const ym=t.slice(0,7);const kpi=vis('plan').filter(p=>(p.kind==='BGD'||p.kind==='BP')&&String(p.planDate).slice(0,7)===ym);
+ const ym=t.slice(0,7);const kpi=vis('plan').filter(p=>(p.kind==='BGD'||p.kind==='BP')&&(allow('Plan.KPI')||allow(tableOf('plan',p)))&&String(p.planDate).slice(0,7)===ym);
  const d=new Date();const wd=(d.getDay()+6)%7;const ws=addDays(t,-wd),we=addDays(ws,6);const wk=vis('plan').filter(p=>(p.kind||'NV')==='NV'&&p.planDate>=ws&&p.planDate<=we);
  const tabs=[[`Hoạt động khách hàng (${pc.length})`,['Tên KH','Loại khách hàng','Trạng thái','Ngày hẹn','Báo cáo hoạt động giao dịch khách hàng','Ý kiến BGD/ Cấp QL','Nhân viên tạo'],pc.map(p=>[p.name,refName('customerCatalog',p.typeId),p.status,fD(p.appointment),p.report,p.bgdComment,refName('staff',p.staffId)])],
   [`Đơn hàng chưa xác nhận (${un.length})`,['Mã','Ngày','Khách hàng','Nhân viên','Tổng tiền','Trạng thái'],un.map(o=>[o.code,fDT(o.date),refName('customer',o.customerId),refName('staff',o.staffId),fN(o.total),o.status])],
   [`Quá hạn thanh toán (${od.length})`,['Mã','Khách hàng','Nhân viên','Hạn thanh toán','Số tiền nợ'],od.map(o=>[o.code,refName('customer',o.customerId),refName('staff',o.staffId),fD(o.dueDate),fN(o.debt)])],
   [`Theo dõi KPI Tháng(${t.slice(5,7)}/${t.slice(0,4)})`,['Mã','Tên KPI','Người gửi đến','Nhân viên lập','Ngày','Loại','Chỉ tiêu','Kết quả'],kpi.map(p=>[p.code,p.name,refName('staff',p.sendTo),refName('staff',p.staffId),fD(p.planDate),p.kind==='BGD'?'KPI BGĐ':'KPI bộ phận',fN(p.target),fN(p.result)])],
   [`Theo dõi kế hoạch tuần(${fD(ws)} - ${fD(we)})`,['Mã','Tên kế hoạch','Tên người gửi đến','Nhân viên lập','Ngày kế hoạch','Trạng thái'],wk.map(p=>[p.code,p.name,refName('staff',p.sendTo),refName('staff',p.staffId),fD(p.planDate),p.status])]];
+ const tk=[['PotentialCustomer'],['Wh_Order'],['Wh_Order'],['PlanBGD','PlanBP','Plan.KPI'],['Plan']];for(let i=4;i>=0;i--)if(!tk[i].some(x=>allow(x)))tabs.splice(i,1);
+ if(!tabs.length)return;
  const b=modal('Thông báo',`<div class="tabs">${tabs.map((x,i)=>`<div class="tab ${i===0?'on':''}" data-t="${i}">${esc(x[0])}</div>`).join('')}</div><div id="ntB" style="padding-top:8px"></div>`,`<button class="btn" data-c>Close</button>`);
  const show=i=>{const [,h,r]=tabs[i];$('#ntB',b).innerHTML=`<div class="gridwrap" style="max-height:55vh"><table class="grid"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${r.map(row=>`<tr>${row.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}" class="muted" style="text-align:center">No items to display</td></tr>`}</tbody></table></div>`};
  $$('.tab',b).forEach(t=>t.onclick=()=>{$$('.tab',b).forEach(x=>x.classList.toggle('on',x===t));show(+t.dataset.t)});show(0);$('[data-c]',b).onclick=()=>b.remove()}
@@ -1443,7 +1507,7 @@ function syncView(){
  let parsed=null,file='';const st=myStores(),adm=can(M.store.route,'create');
  $('#view').innerHTML=`<div class="page-h">Đồng bộ tồn kho từ Excel ERP</div><div class="wrap"><div class="panel"><div class="panel-h">1. Chọn file Báo cáo N-X-T</div><div class="panel-b">
  <div class="drop" id="nD" role="button" tabindex="0">⬆ Bấm để chọn hoặc kéo thả file Excel<br><small class="muted">ERP chính › Báo cáo › N-X-T › Excel</small></div><input type="file" id="nF" accept=".xlsx,.xls,.csv" hidden>
- <div class="fgrid" style="margin-top:12px"><div class="fl"><label>Đưa tồn vào kho</label><select class="inp" id="nS">${st.map(s=>`<option value="${s.id}" ${s.id===ST.store?'selected':''}>${esc(s.name)}</option>`).join('')}${adm?`<option value="" ${st.length?'':'selected'}>＋ Tạo kho mới</option>`:''}</select></div><div class="fl" id="nNW"><label>Tên kho mới</label><input class="inp" id="nN" value="KHO TỔNG IDECO"></div>
+ <div class="fgrid" style="margin-top:12px"><div class="fl"><label>Đưa tồn vào kho</label><select class="inp" id="nS">${st.map(s=>`<option value="${s.id}" ${s.id===ST.store?'selected':''}>${esc(s.name)}</option>`).join('')}${adm?`<option value="" ${st.length?'':'selected'}>＋ Tạo kho mới</option>`:''}</select></div><div class="fl" id="nNW"><label>Tên kho mới</label><input class="inp" id="nN" value="" placeholder="Tên kho"></div>
  <div class="fl"><label>Kỳ báo cáo từ ngày</label><input type="date" class="inp" id="n1" value="${monthStart()}"></div><div class="fl"><label>đến ngày</label><input type="date" class="inp" id="n2" value="${today()}"></div>
  <div class="fl"><label>Thời điểm xuất file từ ERP (mốc tồn)</label><input type="datetime-local" class="inp" id="nA" value="${nowISO()}"></div></div>
  <p class="muted">File thay toàn bộ tồn của kho đã chọn. Phiếu nhập, xuất lập ở đây có ngày sau mốc tồn sẽ cộng trừ tiếp; phiếu trước mốc xem như đã nằm trong file.</p><div id="nI"></div></div></div><div id="nO"></div></div>`;
@@ -1458,7 +1522,7 @@ function syncView(){
    if(!sid&&!o.newStore)return toast('Nhập tên kho mới','warn');if(!o.from||!o.to||!o.asOf||o.from>o.to||o.from>o.asOf.slice(0,10))return toast('Kiểm tra lại kỳ báo cáo và mốc tồn','warn');if(o.asOf>nowISO())return toast('Mốc tồn không được ở tương lai','warn');
    if(sid&&!await confirmBox('Thay toàn bộ tồn của '+refName('store',sid)+' bằng số trong file, áp dụng trên mọi máy?'))return;
    ev.target.disabled=true;
-   try{const r=await syncStock(rows,o);ST.store=r.store;localStorage.setItem('luutuvi_ideco_store',r.store);buildTop();toast(`Đã đồng bộ ${rows.length} sản phẩm (${r.add} mới, ${r.upd} cập nhật tên, ĐVT, mã vạch).`,'ok',7000);go('report/inventoryAll');const R=ST.grids['rpt_report/inventoryAll'];if(R)Object.assign(R,{from:o.from,to:o.to<today()?today():o.to,store:r.store})}
+   try{const r=await syncStock(rows,o);ST.store=r.store;localStorage.setItem('luutuvi_ideco_store',r.store);buildTop();toast(`Đã đồng bộ ${rows.length} sản phẩm (${r.add} mới, ${r.upd} cập nhật tên, ĐVT, mã vạch).`,'ok',7000);const to=o.to<today()?today():o.to;ST.grids['rpt_report/inventoryAll']={from:o.from,to,store:r.store,staff:'',party:''};const bad=checkNXT(rows,r.store,o.from,to);go('report/inventoryAll');bad.length?toast('Báo cáo lệch file ở '+bad.length+' mã: '+bad.slice(0,6).join(', ')+'. Kiểm tra phiếu lập sau mốc tồn.','warn',12000):toast('Báo cáo N-X-T khớp '+rows.length+'/'+rows.length+' sản phẩm với file ERP.','ok',9000)}
    catch(e){ev.target.disabled=false;toast('Chưa đồng bộ • '+e.message,'err',9000)}}};
  const read=async f=>{if(!f)return;try{if(!window.XLSX)fail('Chưa tải được thư viện Excel. Kiểm tra mạng.');parsed=parseNXT(await f.arrayBuffer());file=f.name;$('#nD').firstChild.textContent='✔ '+f.name+' ';draw()}catch(e){parsed=null;$('#nO').innerHTML='';toast(e.message,'err',8000)}};
  const D=$('#nD'),F=$('#nF');D.onclick=()=>F.click();D.onkeydown=e=>{if(e.key==='Enter')F.click()};F.onchange=()=>{read(F.files[0]);F.value=''};
@@ -1467,8 +1531,9 @@ function syncView(){
 }
 
 /* =================== NHÓM, NGÀNH HÀNG KHAI SẴN & ĐỒNG BỘ SẢN PHẨM TỪ EXCEL ERP =================== */
-const PRESET={nganhHang:["Nhóm DMP nhập khẩu","Nhóm sản phẩm bảo vệ sức khỏe","Nhóm DMP trong nước","VẬT DỤNG  KHÁC","VẬT DỤNG BEYOND","DỤNG CỤ PHỤC VỤ KINH DOANH","VẬT DỤNG SKINFRINK","Văn phòng phẩm & Thiết bị","TÀI SẢN CỐ ĐỊNH VĂN PHÒNG","Nhóm Thiết bị y tế","Nhóm Thuốc"],
- productGroup:[["DÒNG ĐIỀU TRỊ DA LIỄU 01","Nhóm DMP nhập khẩu"],["KÍCH THÍCH MỌC TÓC VÀ NGĂN RỤNG TÓC","Nhóm sản phẩm bảo vệ sức khỏe"],["DƯỢC MỸ PHẨM DA LIỄU NHÓM 2","Nhóm DMP trong nước"],["TỜ RƠI NHÓM SẢN PHẨM BERICH","VẬT DỤNG  KHÁC"],["TỜ RƠI NHÓM SẢN PHẨM BEYOND PLUS","VẬT DỤNG BEYOND"],["ÁO THUN ANCESIL","VẬT DỤNG BEYOND"],["THÙNG CARTON, TÚI ĐỰNG HÀNG","VẬT DỤNG  KHÁC"],["TÚI NI LONG CÁC LOẠI CHO KINH DOANH","DỤNG CỤ PHỤC VỤ KINH DOANH"],["TƠ RƠI SẢN PHẨM","VẬT DỤNG SKINFRINK"],["DƯỢC MỸ PHẨM DA LIỄU NHÓM 1","Nhóm DMP nhập khẩu"],["TĂNG CƯỜNG SINH LÝ CHO NAM","Nhóm sản phẩm bảo vệ sức khỏe"],["NÓN BẢO HIỂM","VẬT DỤNG SKINFRINK"],["THƯ MỜI","VẬT DỤNG SKINFRINK"],["AO MUA BEYOND PLUS","VẬT DỤNG BEYOND"],["Dụng cụ văn phòng phẩm","Văn phòng phẩm & Thiết bị"],["Thiết bị văn phòng","TÀI SẢN CỐ ĐỊNH VĂN PHÒNG"],["NHÓM COLLAGEN","Nhóm sản phẩm bảo vệ sức khỏe"],["Vitamin ABC","Nhóm sản phẩm bảo vệ sức khỏe"],["NHÓM SẢN PHẨM ĐĂNG KÝ DỤNG CỤ Y TẾ","Nhóm Thiết bị y tế"],["THUỐC CHO BỆNH VIỆN","Nhóm Thuốc"],["THUỐC KÊ TOA ( Rx)","Nhóm Thuốc"],["ĐỒNG PHỤC IDECO","Văn phòng phẩm & Thiết bị"],["NHÓM THUỐC CHO KÊNH BỆNH VIÊN- GIÁ CHUẨN CB","Nhóm Thuốc"],["HÀNG MẪU","Nhóm DMP trong nước"]]};
+const PRESET={store:[["WS","KHO IDECO TRONG VP","9/3 Trịnh Đình Thảo, Phường Hoà Thạnh, Quận Tân Phú, TP Hồ Chí Minh","Dùng lưu trữ hàng hóa kinh doanh"],["KVPP","KHO VĂN PHÒNG PHẨM & THIẾT BỊ","9/3 Trịnh Đình Thảo- P.Hòa Thạnh- Q. Tân Phú, TP Hồ Chí Minh","Dùng lưu văn phòng phẩm và thiết bị"],["KVD","KHO VẬT DỤNG TIẾP THỊ","9/3 Trịnh Đình Thảo, Phường Hoà Thạnh, Quận Tân Phú, TP Hồ Chí Minh","Kho này được dùng nhập sản lượng vật dụng- tiếp thị"],["WSoutside","NƠI HÀNG ĐƯỢC GIAO KÝ GỬI ( kho ký gửi)","","Dùng cho Hàng gửi ở kho khách hàng để bán ký gửi, hoặc nhờ bán dùm ở kho khác"],["HONG","KHO HÀNG HỎNG CHỜ XỬ LÝ","9/3 Trịnh Đình Thảo, Quận Tân Phú, TP Hồ Chí Minh","Dùng lưu trữ hàng hư hỏng khách trả về, hết hạn sử dụng, sinh hóa, không đủ tiêu chuân bán hàng"]],
+ nganhHang:[["THUOC01","DANH MỤC THUỐC CHO KÊNH BV",0],["DCPVKD","DỤNG CỤ PHỤC VỤ KINH DOANH",0],["DMP01","Nhóm DMP nhập khẩu",8],["DMP02","Nhóm DMP trong nước",8],["SAMPLE","Nhóm hàng mẫu - sample",0],["TPBVSK","Nhóm sản phẩm bảo vệ sức khỏe",8],["MEDIVCE","Nhóm Thiết bị y tế",5],["THUOC","Nhóm Thuốc",5],["THUOC02","NHÓM THUỐC CHO KÊNH ĐẠI LÝ - NHÀ THUỐC",0],["TSCĐ","TÀI SẢN CỐ ĐỊNH VĂN PHÒNG",0],["VPP","Văn phòng phẩm & Thiết bị",8],["VDSKINFRINK","VẬT DỤNG  KHÁC",0],["VDBEYOND","VẬT DỤNG BEYOND",0],["VDKHAC","VẬT DỤNG SKINFRINK",0]],
+ productGroup:[["DÒNG ĐIỀU TRỊ DA LIỄU 01","Nhóm DMP nhập khẩu","BEYOND PLUS"],["KÍCH THÍCH MỌC TÓC VÀ NGĂN RỤNG TÓC","Nhóm sản phẩm bảo vệ sức khỏe","ISOMAX_001_IDS"],["DƯỢC MỸ PHẨM DA LIỄU NHÓM 2","Nhóm DMP trong nước","BEYOND PLUS01"],["TỜ RƠI NHÓM SẢN PHẨM BERICH","VẬT DỤNG  KHÁC","TOROIBERICH"],["TỜ RƠI NHÓM SẢN PHẨM BEYOND PLUS","VẬT DỤNG BEYOND","TOROIBEYOND"],["ÁO THUN ANCESIL","VẬT DỤNG BEYOND","AOTHUN"],["THÙNG CARTON, TÚI ĐỰNG HÀNG","VẬT DỤNG  KHÁC","TDH"],["TÚI NI LONG CÁC LOẠI CHO KINH DOANH","DỤNG CỤ PHỤC VỤ KINH DOANH","DCKD"],["TƠ RƠI SẢN PHẨM","VẬT DỤNG SKINFRINK","VDKHAC"],["DƯỢC MỸ PHẨM DA LIỄU NHÓM 1","Nhóm DMP nhập khẩu","DLIEU"],["TĂNG CƯỜNG SINH LÝ CHO NAM","Nhóm sản phẩm bảo vệ sức khỏe","TPCN-CHO NAM"],["NÓN BẢO HIỂM","VẬT DỤNG SKINFRINK","NBH"],["THƯ MỜI","VẬT DỤNG SKINFRINK","TM"],["AO MUA BEYOND PLUS","VẬT DỤNG BEYOND","AOMUA"],["Dụng cụ văn phòng phẩm","Văn phòng phẩm & Thiết bị","VPP"],["Thiết bị văn phòng","TÀI SẢN CỐ ĐỊNH VĂN PHÒNG","TBVP"],["NHÓM COLLAGEN","Nhóm sản phẩm bảo vệ sức khỏe","TCOLLAGEN"],["Vitamin ABC","Nhóm sản phẩm bảo vệ sức khỏe","VITAMIN"],["NHÓM SẢN PHẨM ĐĂNG KÝ DỤNG CỤ Y TẾ","Nhóm Thiết bị y tế","SP-MEDIV"],["THUỐC CHO BỆNH VIỆN","Nhóm Thuốc","THUOCOTC"],["THUỐC KÊ TOA ( Rx)","Nhóm Thuốc","THUOCKT"],["ĐỒNG PHỤC IDECO","Văn phòng phẩm & Thiết bị","DONGPHUC"],["NHÓM THUỐC CHO KÊNH BỆNH VIÊN- GIÁ CHUẨN CB","Nhóm Thuốc","THUOC04"],["HÀNG MẪU","Nhóm DMP trong nước","SAMPLE"],["NHÓM THUỐC CHO KÊNH ĐẠI LÝ - GIÁ CÓ CHỈNH","NHÓM THUỐC CHO KÊNH ĐẠI LÝ - NHÀ THUỐC","THUOC02"]]};
 const nkey=s=>norm(s).replace(/\s+/g,' ');
 const canSyncP=()=>['create','edit','IsGV'].every(a=>allow('Pr_Product',a));
 // Tìm danh mục theo tên, chưa có thì tạo; trả về hàm tên -> id
@@ -1479,15 +1544,24 @@ function catFinder(d,k,pre,made){
   const id=uid();(d[k]||={})[id]={id,code:c,name:String(name).trim(),createdAt:nowISO(),createdBy:ST.me.id,_rev:1,...extra};by.set(key,id);made[k]=(made[k]||0)+1;return id}
 }
 const presetNganh=new Map(PRESET.productGroup.map(([g,n])=>[nkey(g),n]));
+// Khai sẵn kho, ngành hàng, nhóm hàng đúng mã và tên của ERP; bản cũ đã khai thì bổ sung phần thiếu
 async function seedCatalog(){
- if(!ST.role?.isAdmin||Store.data._settings?.seeded||Store.all('nganhHang').length||Store.all('productGroup').length)return;
- const made={};
+ if(!ST.role?.isAdmin||Store.data._settings?.seeded===2)return;
+ let r;
  await Store.atomic(d=>{
-  if(d._settings?.seeded)return d;
-  const N=catFinder(d,'nganhHang','NH',made),G=catFinder(d,'productGroup','NSP',made);
-  PRESET.nganhHang.forEach(n=>N(n));PRESET.productGroup.forEach(([g,n])=>G(g,{nganhHangId:N(n)}));
-  (d._settings||={}).seeded=true;recordLog(d,'productGroup','Khai sẵn',[{id:'Nhóm sản phẩm và ngành hàng'}]);return d});
- toast(`Đã khai sẵn ${made.productGroup||0} nhóm sản phẩm, ${made.nganhHang||0} ngành hàng.`)
+  r={store:0,nganhHang:0,productGroup:0};if(d._settings?.seeded===2)return d;
+  const put=(k,code,name,extra)=>{const rows=values(d,k),free=c=>!rows.some(x=>pcode(x.code)===pcode(c));
+   const old=rows.find(x=>nkey(x.name)===nkey(name))||rows.find(x=>pcode(x.code)===pcode(code))||(code==='WS'&&rows.find(x=>nkey(x.name)==='ideco kho vp'));
+   if(old){const ch={};if(code==='WS'&&nkey(old.name)==='ideco kho vp')ch.name=name;if(free(code)&&(ch.name||/^(KHO|NH|NSP)\d+$/.test(old.code||'')))ch.code=code;
+    for(const f in extra)if(old[f]==null||old[f]==='')ch[f]=extra[f];
+    if(Object.keys(ch).length)Object.assign(old,ch,{_rev:(old._rev||0)+1});return old.id}
+   const id=uid();(d[k]||={})[id]={id,code,name,...extra,createdAt:nowISO(),createdBy:ST.me.id,_rev:1};r[k]++;return id};
+  for(const [c,n,addr,note] of PRESET.store)put('store',c,n,{addr,note});
+  const N=new Map(PRESET.nganhHang.map(([c,n,tax])=>[nkey(n),put('nganhHang',c,n,{tax})]));
+  for(const [g,n,c] of PRESET.productGroup)put('productGroup',c,g,{nganhHangId:N.get(nkey(n))});
+  (d._settings||={}).seeded=2;recordLog(d,'store','Khai sẵn',[{id:'Kho, ngành hàng, nhóm sản phẩm'}]);return d});
+ if(!Store.get('store',ST.store)||!localStorage.getItem('luutuvi_ideco_store')){const w=Store.all('store').find(x=>x.code==='WS');if(w){ST.store=w.id;localStorage.setItem('luutuvi_ideco_store',w.id)}}
+ buildTop();toast(`Đã khai sẵn theo ERP: ${r.store} kho, ${r.nganhHang} ngành hàng, ${r.productGroup} nhóm sản phẩm.`,'ok',6000)
 }
 const PCOL=[['code','Mã SP'],['name','Tên SP'],['hidden','Ẩn SP?','b'],['barcode','BarCode'],['unitId','Đơn vị tính','r','unit'],['groupId','Nhóm sản phẩm','r','productGroup'],['nganhHangId','Ngành hàng','r','nganhHang'],['priceSale','Giá bán','m'],['priceSpecial','Giá bán đặc biệt','m'],['priceIn','Giá nhập','m'],['cost','Giá vốn','m'],['note','Ghi chú']];
 function parseProducts(buf){
@@ -1639,45 +1713,43 @@ function startApp(s){ST.me=s;ST.role=Store.get('staffRole',s.roleId)||{};
  $('#login').style.display='none';$('#app').style.display='block';buildTop();buildSide();
  if(!location.hash.startsWith('#/app/'))location.hash='#/app/dashboard/main';router();
  notifyPopup();seedCatalog();
- let last=Date.now();setInterval(()=>{const n=+settings().remind||0;if(!n||Date.now()-last<n*6e4)return;last=Date.now();
+ let last=Date.now();setInterval(()=>{const n=+settings().remind||0;if(!n||Date.now()-last<n*6e4||!allow('PotentialCustomer'))return;last=Date.now();
   const c=Store.all('potentialCustomer').filter(p=>visibleRec(M.potentialCustomer,p)&&p.appointment===today());if(c.length)toast('Hẹn khách hôm nay: '+c.map(p=>p.name).slice(0,5).join(', '),'warn',12000)},30000)
 }
+// Tài khoản quản trị khai sẵn: chỉ dùng khi Firebase chưa có tài khoản nào. Mật khẩu lưu dạng mã hóa.
+const OWNER={code:'Anhtriet',name:'(Giám Đốc) Nguyễn Tấn Minh Triết',auth:{salt:'2b5c2d2a04a255114c96b4cc5cabdac0',iter:210000,hash:'f4166653cf2b0f7e8d2eb5508cbc2d43d47a7875ce539e12798b1ef2f5bf11b0'}};
+async function createOwner(){
+ const nid=uid();let id;
+ await Store.atomic(d=>{
+  if(Object.keys(d._auth||{}).length)fail('Tài khoản quản trị vừa được tạo trên máy khác. Hãy tải lại trang.');
+  const roles=d.staffRole||={};
+  if(!Object.keys(roles).length)[['BGD',1,1],['Cấp Quản lý KD',0],['Cấp Quản lý TC',0],['Điều phối kho vận',0],['Kinh doanh',2],['Tài chính',0]].forEach(([n,level,adm],i)=>{const rid='role'+(i+1);roles[rid]={id:rid,code:'NNV0000'+(i+1),name:n,level,isAdmin:!!adm,onlyMe:true,csig:true,ceig:true,cdig:!/Quản lý|Tài chính/.test(n),csa:true,cea:true,cda:true,createdAt:nowISO(),_rev:1}});
+  const adm=Object.values(roles).find(r=>r.isAdmin)||(roles.roleAdmin={id:'roleAdmin',code:'QUANTRI',name:'Quản trị',isAdmin:true,createdAt:nowISO(),_rev:1});
+  const old=values(d,'staff').find(x=>norm(x.code)===norm(OWNER.code));id=old?.id||nid;
+  (d.staff||={})[id]={name:OWNER.name,...(old||{id,code:OWNER.code,createdAt:nowISO(),createdBy:id}),roleId:adm.id,hasAccount:true,locked:false,_rev:(old?._rev||0)+1};
+  d._auth={[id]:OWNER.auth};return d});
+ return id
+}
 function loginView(){
- const s=settings(),setup=!Object.keys(Store.data._auth||{}).length,f=$('#lform');
+ const s=settings(),f=$('#lform');
  if(/^(https?:|data:image)/.test(s.background))$('#login').style.backgroundImage=`url("${s.background.replace(/["\\]/g,'')}")`;
  if(s.logo)$('#llogo').innerHTML=`<img src="${esc(s.logo)}" alt="" style="max-height:80px;max-width:160px">`;
- f.innerHTML=(setup?'<b>Tạo tài khoản quản trị đầu tiên</b>':'')+
- `<div class="fl"><label for="lu">Tên đăng nhập (Mã NV)</label><input class="inp" id="lu" autocomplete="username" required></div>
- ${setup?'<div class="fl"><label for="ln">Họ tên</label><input class="inp" id="ln" required></div>':''}
- <div class="fl"><label for="lp">Mật khẩu</label><input type="password" class="inp" id="lp" autocomplete="${setup?'new-password':'current-password'}" required></div>
- ${setup?'<div class="fl"><label for="lp2">Nhập lại mật khẩu</label><input type="password" class="inp" id="lp2" autocomplete="new-password" required></div><p class="muted">Đặt mật khẩu mới, không dùng lại mật khẩu của ERP chính.</p>':''}
+ f.innerHTML=`<div class="fl"><label for="lu">Tên đăng nhập</label><input class="inp" id="lu" autocomplete="username" required></div>
+ <div class="fl"><label for="lp">Mật khẩu</label><input type="password" class="inp" id="lp" autocomplete="current-password" required></div>
  <label style="display:block;margin-top:12px"><input type="checkbox" id="lr"> Ghi nhớ đăng nhập trên máy này</label>
- <button class="btn danger" style="width:100%;justify-content:center;height:40px;margin-top:14px">${setup?'Tạo và đăng nhập':'Đăng nhập'}</button>`;
+ <button class="btn danger" style="width:100%;justify-content:center;height:40px;margin-top:14px">Đăng nhập</button>`;
  f.hidden=false;$('#lu').focus();let bad=0,until=0;
  f.onsubmit=async e=>{e.preventDefault();const msg=$('#lmsg'),btn=$('button',f);msg.textContent='';btn.disabled=true;
   try{
    if(Date.now()<until)fail('Sai nhiều lần. Thử lại sau '+Math.ceil((until-Date.now())/1000)+' giây.');
-   const code=$('#lu').value.trim(),pw=$('#lp').value;let id,hash;
-   if(setup){
-    if(pw!==$('#lp2').value)fail('Hai lần nhập mật khẩu không khớp.');
-    const auth=await makeAuth(pw),name=$('#ln').value.trim(),nid=uid();
-    await Store.atomic(d=>{
-     if(Object.keys(d._auth||{}).length)fail('Tài khoản quản trị vừa được tạo trên máy khác. Hãy tải lại trang.');
-     const roles=d.staffRole||={};
-     if(!Object.keys(roles).length)[['BGD',1,1],['Cấp Quản lý KD',0],['Cấp Quản lý TC',0],['Điều phối kho vận',0],['Kinh doanh',2],['Tài chính',0]].forEach(([n,level,adm],i)=>{const rid='role'+(i+1);roles[rid]={id:rid,code:'NNV0000'+(i+1),name:n,level,isAdmin:!!adm,onlyMe:true,csig:true,ceig:true,cdig:!/Quản lý|Tài chính/.test(n),csa:true,cea:true,cda:true,createdAt:nowISO(),_rev:1}});
-     let adm=Object.values(roles).find(r=>r.isAdmin);
-     if(!adm){adm=roles.roleAdmin={id:'roleAdmin',code:'QUANTRI',name:'Quản trị',isAdmin:true,createdAt:nowISO(),_rev:1}}
-     const old=values(d,'staff').find(x=>norm(x.code)===norm(code));id=old?.id||nid;
-     (d.staff||={})[id]={...(old||{id,code,createdAt:nowISO(),createdBy:id}),name,roleId:adm.id,hasAccount:true,locked:false,_rev:(old?._rev||0)+1};
-     d._auth={[id]:auth};return d});
-    hash=auth.hash
-   }else{
-    const u=Store.all('staff').find(x=>norm(x.code)===norm(code)||(x.email&&norm(x.email)===norm(code))),a=u&&Store.data._auth?.[u.id];
-    const ok=a&&u.hasAccount&&await hashPw(pw,a.salt,a.iter)===a.hash;
-    if(!ok){if(++bad>=5){until=Date.now()+60000;bad=0}fail('Sai tên đăng nhập hoặc mật khẩu.')}
-    if(u.locked)fail('Tài khoản đã bị khóa. Liên hệ quản trị.');
-    id=u.id;hash=a.hash
-   }
+   const code=$('#lu').value.trim(),pw=$('#lp').value;
+   const u=Store.all('staff').find(x=>norm(x.code)===norm(code))||Store.all('staff').find(x=>x.email&&norm(x.email)===norm(code)),a=u&&Store.data._auth?.[u.id];
+   let id,hash;
+   if(a&&u.hasAccount&&await hashPw(pw,a.salt,a.iter)===a.hash){if(u.locked)fail('Tài khoản đã bị khóa. Liên hệ quản trị.');id=u.id;hash=a.hash}
+   else if(!a&&norm(code)===norm(OWNER.code)&&await hashPw(pw,OWNER.auth.salt,OWNER.auth.iter)===OWNER.auth.hash){
+    if(Object.keys(Store.data._auth||{}).length)fail('Đã có tài khoản quản trị khác. Hãy đăng nhập tài khoản đó rồi thêm '+OWNER.code+' trong Nhân viên, nhóm BGD.');
+    id=await createOwner();hash=OWNER.auth.hash
+   }else{if(++bad>=5){until=Date.now()+60000;bad=0}fail('Sai tên đăng nhập hoặc mật khẩu.')}
    keepSession(id,hash,$('#lr').checked);startApp(Store.get('staff',id))
   }catch(err){msg.textContent=err.message}finally{btn.disabled=false}}
 }
