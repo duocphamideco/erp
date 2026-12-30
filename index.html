@@ -237,7 +237,7 @@ body.splash.hasbg .login .lb{display:none}body.splash.hasbg .login::after{conten
 <div id="login" class="login">
   <div class="lb">
 <div id="llogo"></div><h2>IDECO ERP DỰ PHÒNG</h2>
-<p class="muted" style="margin:0">Bản 30/12 17:30</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
+<p class="muted" style="margin:0">Bản 30/12 18:00</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
 <form id="lform" hidden></form>
 <div id="lmsg" role="alert" style="color:#ae1e24;margin-top:10px"></div>
 <button class="btn info" id="retry" hidden onclick="location.reload()">Thử lại</button>
@@ -245,7 +245,7 @@ body.splash.hasbg .login .lb{display:none}body.splash.hasbg .login::after{conten
 </div>
 <div id="app">
   <div class="top">
-<div class="brand" id="brand" role="link" tabindex="0" title="Về trang chủ và tải lại">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 17:30</small></div>
+<div class="brand" id="brand" role="link" tabindex="0" title="Về trang chủ và tải lại">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 18:00</small></div>
     <div class="tnav" id="tnav"></div>
   </div>
   <div class="side" id="side"></div>
@@ -323,6 +323,7 @@ function validateRows(d,k,rows){
 
   if(k==='salary'&&(!(o.stdDays>0)||!(+o.workDays>=0)))fail('Kiểm tra ngày công chuẩn và ngày công thực tế.');
   if(k==='phanBoNgoai'&&(!Number.isInteger(+o.months)||o.months<=0||o.paidMonths<0||+o.paidMonths>+o.months))fail('Số tháng phân bổ không hợp lệ.');
+  if(o.deptId&&['phieuThu','phieuChi'].includes(k)){const p=d[k==='phieuThu'?'deptReceipt':'deptPayment']?.[o.deptId];if(p&&+p.amount!==+o.amount)fail('Phiếu này sinh từ '+p.code+' nên không sửa số tiền. Hãy xóa phiếu '+(k==='phieuThu'?'thu nợ':'trả nợ')+' rồi lập lại.')}
   if(['phieuThu','phieuChi','deptReceipt','deptPayment','payment','receipt','tamUng','phanBoNgoai'].includes(k)&&!(o.amount>0))fail('Số tiền phải lớn hơn 0.');
   if(m.doc){
    if(!o.lines?.length)fail('Thiếu dòng sản phẩm.');
@@ -360,6 +361,7 @@ function reconcile(d){
    if(key===bill){add(id,x.paid);later(dates,id,x.date)}
    if(key===wh)later(stockDates,id,x.date)
   }
+  for(const x of values(d,order==='order'?'deptReceipt':'deptPayment'))for(const a of x.alloc||[]){const inv=d[bill]?.[a.billId];if(!inv)fail('Phiếu '+x.code+' đang cấn trừ hóa đơn không còn tồn tại.');if(inv[party]!==x[party])fail('Hóa đơn cấn trừ không thuộc khách hàng hoặc nhà cung cấp trên phiếu.');add(a.billId,a.amount);add(inv[link],a.amount)}
   for(const key of [order,bill])for(const o of values(d,key)){
    const due=(+o.total||0)-(+o.paid||0)-(totals.get(o.id)||0);
    if(due<0)fail('Thanh toán vượt số tiền của '+o.code+'. Kiểm tra khoản đã ghi trên hóa đơn.');
@@ -367,7 +369,7 @@ function reconcile(d){
    if(key===order){
     patch.billDate=(dates.get(o.id)||'').slice(0,key==='order'?16:10);
     patch[dateField]=(stockDates.get(o.id)||'').slice(0,key==='order'?16:10);
-    const n=(dates.has(o.id)?1:0)+(stockDates.has(o.id)?1:0),st=key==='order'?['Chưa xử lý','Đang xử lý','Hoàn thành']:['Chưa xử lý','Đang xử lý','Hoàn thành'];
+    const n=stockDates.has(o.id)?2:dates.has(o.id)?1:0,st=key==='order'?['Chưa xử lý','Đang xử lý','Hoàn thành']:['Chưa xử lý','Đang xử lý','Hoàn thành'];
     if(o.status!=='Hủy'){if(n)patch.status=st[n];else if(o.billDate||o[dateField])patch.status=st[0]}
    }
    if(Object.keys(patch).some(f=>o[f]!==patch[f]))Object.assign(o,patch,{_rev:(o._rev||0)+1})
@@ -405,6 +407,7 @@ function verifyDeletion(d,k,id){
   if(key===k&&id===o.id)continue;
   if(m.fields.some(f=>f.arg===k&&(f.t==='ref'&&o[f.k]===id||f.t==='refs'&&(o[f.k]||[]).includes?.(id)))||
     (k==='staff'&&(o.createdBy===id||o.updatedBy===id||Object.values(o.comments||{}).some(c=>c.by===id)))||
+    (['wh_Bill','wh_BillPurchase'].includes(k)&&o.alloc?.some(a=>a.billId===id))||
     (k==='product'&&o.lines?.some(l=>l.productId===id)))fail('Đang được dùng trong '+m.title+' '+(o.code||'')+'. Không thể xóa.')
  }
 }
@@ -529,6 +532,8 @@ const Store={
     if(k==='staff'&&ST.me.id===id)fail('Không thể xóa chính mình.');
     if(r.approved&&!ST.role?.isAdmin)fail('Chỉ quản trị được xóa phiếu đã duyệt.');
     verifyDeletion(d,k,id);
+    if(r.deptId&&d[k==='phieuThu'?'deptReceipt':'deptPayment']?.[r.deptId])fail('Phiếu này sinh từ '+d[k==='phieuThu'?'deptReceipt':'deptPayment'][r.deptId].code+'. Hãy xóa ở mục '+(k==='phieuThu'?'Thu nợ':'Trả nợ')+'.');
+    if(['deptReceipt','deptPayment'].includes(k)&&r.phieuId){const pk=k==='deptReceipt'?'phieuThu':'phieuChi',p=d[pk]?.[r.phieuId];if(p){if(p.approved)fail('Phiếu '+p.code+' đã duyệt. Bỏ duyệt trước khi xóa.');(d._trash||={})[p.id]={k:pk,row:p,by:ST.me.id,at:TS};delete d[pk][p.id]}}
     (d._trash||={})[id]={k,row:r,by:ST.me.id,at:TS};
     delete d[k][id];if(k==='staff'&&d._auth)delete d._auth[id]
    }
@@ -591,6 +596,7 @@ const OPT={
  inDay:['Không','Cả ngày','Buổi sáng','Buổi chiều'],
  salaryType:['Cộng','Trừ'],gender:['Nam','Nữ','Khác'],
  poStatus:['Chưa xử lý','Đang xử lý','Hoàn thành','Hủy'],
+ costCat:['Chi phí quản lý kinh doanh','Chi phí bán hàng','Chi phí tài chính','Các khoản giảm trừ doanh số','Quỹ phúc lợi, khen thưởng','Thanh toán nhà cung cấp','Thuế phải nộp'],incCat:['Các khoản thu nhập','Thu từ các khoản khác'],
  docType:['order','orderPurchase','wh_Bill','wh_BillPurchase','imported','exported','importedCustomer','stockControl','phieuThu','phieuChi','tamUng','phanBoNgoai','deptReceipt','deptPayment']
 };
 const debtDays=t=>{const m=String(t||'').match(/(\d+)/);return m?+m[1]:0};
@@ -659,9 +665,9 @@ S('stockControl',{title:'Kiểm kho',route:'warehouse/stockControl/index',code:'
  lines:'lot:Số lô:text|sysQty:Tồn hệ thống:num:calc|actualQty:Tồn thực tế:num|diff:Chênh lệch:num:calc'});
 // ---- Thu chi
 S('phieuThu',{title:'Phiếu thu',route:'phieuThu/index',code:'PT',meta:1,own:1,date:'date',disp:'code',
- f:'code:Mã|incomeId:Danh mục thu:ref:income|group:Nhóm thu:::ro|confirmed:Xác nhận?:bool::toggle|approved:Duyệt?:bool::toggle,approve|staffId:Nhân viên:ref:staff|customerId:Khách hàng:ref:customer|payer:Người nộp|senderId:Người nộp (danh mục):ref:sender:nolist|addr:Địa chỉ|reason:Lý do|amount:Số tiền:money::req|attach:Kèm theo|account:Tài khoản nợ|method:Hình thức:sel:method:nolist|orderId:Đơn hàng:ref:order:nolist|billId:Hóa đơn bán:ref:wh_Bill:nolist|hasInvoice:Hóa đơn?:bool::nolist|file:Đính kèm file (link):link::nolist|date:Ngày thu:dt|note:Ghi chú:::nolist'});
+ f:'code:Mã|group:Danh mục thu:::ro|incomeId:Nhóm thu:ref:income|confirmed:Xác nhận?:bool::toggle|approved:Duyệt?:bool::toggle,approve|staffId:Nhân viên:ref:staff|customerId:Khách hàng:ref:customer|payer:Người nộp|senderId:Người nộp (danh mục):ref:sender:nolist|addr:Địa chỉ|reason:Lý do|amount:Số tiền:money::req|attach:Kèm theo|account:Tài khoản nợ|method:Hình thức:sel:method:nolist|orderId:Đơn hàng:ref:order:nolist|billId:Hóa đơn bán:ref:wh_Bill:nolist|hasInvoice:Hóa đơn?:bool::nolist|file:Đính kèm file (link):link::nolist|date:Ngày thu:dt|note:Ghi chú:::nolist'});
 S('phieuChi',{title:'Phiếu chi',route:'phieuChi/index',code:'PC',meta:1,own:1,date:'date',disp:'code',
- f:'code:Mã|payCode:Mã thanh toán|costId:Danh mục CP:ref:cost|group:Nhóm CP:::ro|confirmed:Xác nhận?:bool::toggle|approved:Duyệt?:bool::toggle,approve|staffId:Nhân viên:ref:staff|supplierId:Nhà cung cấp:ref:supplier|payee:Người nhận/ đối tác|receiverId:Người nhận (danh mục):ref:receiver:nolist|addr:Địa chỉ|mst:Mã số thuế|hasInvoice:Hóa đơn?:bool|invoiceNo:Mã HĐ|invoiceDate:Ngày HĐ:date|reason:Lý do/ Nội dung|amount:Số tiền:money::req|attach:Kèm theo|account:Tài khoản|method:Hình thức:sel:method:nolist|orderPurchaseId:Đơn mua:ref:orderPurchase:nolist|purchaseBillId:Hóa đơn mua:ref:wh_BillPurchase:nolist|file:Đính kèm file (link):link::nolist|date:Ngày chi:dt|note:Ghi chú:::nolist'});
+ f:'code:Mã|payCode:Mã thanh toán|group:Danh mục CP:::ro|costId:Nhóm CP:ref:cost|confirmed:Xác nhận?:bool::toggle|approved:Duyệt?:bool::toggle,approve|staffId:Nhân viên:ref:staff|supplierId:Nhà cung cấp:ref:supplier|payee:Người nhận/ đối tác|receiverId:Người nhận (danh mục):ref:receiver:nolist|addr:Địa chỉ|mst:Mã số thuế|hasInvoice:Hóa đơn?:bool|invoiceNo:Mã HĐ|invoiceDate:Ngày HĐ:date|vat:VAT (%):pct::nolist|reason:Lý do/ Nội dung|amount:Số tiền:money::req|attach:Kèm theo|account:Tài khoản|method:Hình thức:sel:method:nolist|orderPurchaseId:Đơn mua:ref:orderPurchase:nolist|purchaseBillId:Hóa đơn mua:ref:wh_BillPurchase:nolist|file:Đính kèm file (link):link::nolist|date:Ngày chi:dt|note:Ghi chú:::nolist'});
 S('tamUng',{title:'Tạm ứng',route:'tamUng/index',code:'TU',meta:1,own:1,date:'date',disp:'code',
  f:'code:Mã|approved:Duyệt?:bool::toggle,approve|confirmed:Xác nhận?:bool::toggle|staffId:Nhân viên:ref:staff|person:Người tạm ứng|addr:Địa chỉ|reason:Lý do|amount:Số tiền:money::req|attach:Kèm theo|date:Ngày tạm ứng:date'});
 S('phanBoNgoai',{title:'Chi tạm phân bổ',route:'phanBoNgoai/index',code:'PB',meta:1,own:1,date:'date',disp:'code',
@@ -671,12 +677,12 @@ S('dayOff',{title:'Ngày nghỉ nhân viên',route:'staff_DayOff/index',meta:1,o
 S('salaryCatalog',{title:'Thiết lập tiêu chí lương',route:'salary/listcatalog',code:'TCL',meta:1,disp:'name',f:'code:Mã|name:Tên tiêu chí:::req|type:Loại:sel:salaryType|amount:Mức mặc định:money|note:Ghi chú'});
 S('salary',{title:'Danh sách lương',route:'salary/listsalary',meta:1,own:1,disp:'month',
  f:'month:Tháng:month::req|staffId:Nhân viên:ref:staff:req|approved:Duyệt?:bool::toggle,approve|confirmed:Xác nhận?:bool::toggle|createdBy:Người lập:ref:staff:ro|base:Lương cơ bản:money|stdDays:Ngày công chuẩn:num::nolist,req|workDays:Ngày công:num::req|allowance:Phụ cấp:money:nolist|bonus:Thưởng:money:nolist|commission:Hoa hồng:money:nolist|deduct:Khấu trừ:money:nolist|insurance:BHXH:money:nolist|net:Thực lĩnh:money::ro|note:Ghi chú'});
-S('cost',{title:'Danh mục chi phí',route:'chiPhi/cost/index',code:'DMCP',meta:1,disp:'name',f:'code:Mã|name:Tên danh mục:::req|group:Nhóm CP|note:Ghi chú'});
+S('cost',{title:'Danh mục chi phí',route:'chiPhi/cost/index',code:'DMCP',meta:1,disp:'name',f:'code:Mã nhóm|name:Tên nhóm:::req|group:Thuộc danh mục CP:sel:costCat:freq|note:Ghi chú'});
 S('payment',{title:'Danh sách chi phí',route:'chiPhi/payment/index',code:'CP',meta:1,own:1,date:'date',disp:'code',f:'code:Mã|costId:Danh mục CP:ref:cost:req|group:Nhóm CP:::ro|staffId:Nhân viên:ref:staff|amount:Số tiền:money::req|note:Ghi chú|date:Ngày:date|items:Chi tiết chi phí:items::nolist'});
-S('income',{title:'Danh mục thu',route:'thuNhap/income/index',code:'DMT',meta:1,disp:'name',f:'code:Mã|name:Tên danh mục:::req|group:Nhóm thu|note:Ghi chú'});
+S('income',{title:'Danh mục thu',route:'thuNhap/income/index',code:'DMT',meta:1,disp:'name',f:'code:Mã nhóm|name:Tên nhóm:::req|group:Thuộc danh mục thu:sel:incCat:freq|note:Ghi chú'});
 S('receipt',{title:'Danh sách thu',route:'thuNhap/receipt/index',code:'TN',meta:1,own:1,date:'date',disp:'code',f:'code:Mã|incomeId:Danh mục thu:ref:income:req|group:Nhóm thu:::ro|staffId:Nhân viên:ref:staff|amount:Số tiền:money::req|note:Ghi chú|date:Ngày:date'});
-S('deptReceipt',{title:'Thu nợ',route:'dept/receipt',code:'TNO',meta:1,own:1,date:'date',disp:'code',f:'code:Mã|date:Ngày:dt|customerId:Khách hàng:ref:customer:req|amount:Số tiền:money::req|method:Hình thức:sel:method|staffId:Nhân viên:ref:staff|note:Ghi chú'});
-S('deptPayment',{title:'Trả nợ',route:'dept/payment',code:'TRN',meta:1,own:1,date:'date',disp:'code',f:'code:Mã|date:Ngày:dt|supplierId:Nhà cung cấp:ref:supplier:req|amount:Số tiền:money::req|method:Hình thức:sel:method|staffId:Nhân viên:ref:staff|note:Ghi chú'});
+S('deptReceipt',{title:'Thu nợ',route:'dept/receipt',code:'THN',meta:1,own:1,date:'date',disp:'code',f:'code:Mã|date:Ngày:dt|customerId:Khách hàng:ref:customer:req|amount:Số tiền:money::req|method:HTTT:sel:method|docs:Chứng từ:::ro|staffId:Người lập:ref:staff|note:Ghi chú'});
+S('deptPayment',{title:'Trả nợ',route:'dept/payment',code:'TRN',meta:1,own:1,date:'date',disp:'code',f:'code:Mã|date:Ngày:dt|supplierId:NCC:ref:supplier:req|amount:Số tiền:money::req|docs:Chứng từ:::ro|method:HTTT:sel:method|staffId:Người lập:ref:staff|note:Ghi chú'});
 // alias tiêu đề cột ERP gốc -> trường (phục vụ nhập Excel)
 M.customer.F.code.al=['Mã khách hàng','Mã','Code'];Object.entries({hidden:['Ẩn KH?','Ẩn'],mst:['MST'],contact:['Người đại diện'],area:['Vùng','Tỉnh/Thành phố','Tỉnh thành'],special:['Khách hàng đặc biệt','Khách hàng đặc biệt?','KH đặc biệt?','Đặc biệt'],phone:['Số điện thoại','SĐT','Telephone'],addr:['Địa chỉ','Địa chỉ khách hàng'],shipAddr:['Địa chỉ giao hàng'],typeId:['Loại KH'],staffId:['Nhân viên phụ trách','Người phụ trách ĐH','Nhân viên'],debtOpen:['Nợ đầu kỳ','Công nợ đầu kỳ'],payStatus:['Tình trạng']}).forEach(([k,a])=>M.customer.F[k].al=a);M.customer.F.name.al=['Tên khách hàng','Khách hàng','Tên'];
 M.product.F.code.al=['Mã sản phẩm'];M.product.F.name.al=['Tên sản phẩm','Sản phẩm','Hàng hóa'];
@@ -897,6 +903,7 @@ const key0=(m,f)=>f.t==='ref'&&(f.arg==='order'||f.arg==='orderPurchase');
 function cellHTML(m,f,r){const v=r[f.k];
  if(f.t==='bool'){if(f.toggle){const lock=!mayToggle(m.key,f,r);return `<span class="sw ${v?'on':''} ${f.k==='thuMua'?'red':''} ${lock?'lock':''}" data-tg="${f.k}" data-id="${r.id}" title="${esc(signTip(r,f.k))}"></span>`}return v?'<span class="check">✓</span>':''}
  if(m.key==='order'&&f.k==='status'){const c={'Hoàn thành':'green','Đang xử lý':'blue','Hủy':'red'}[v]||'';return `<span class="lbl st ${c}">${esc(v||'Chưa xử lý')}</span><br><button class="btn sm ${r.comments?'danger':''}" style="margin-top:4px" data-cm="${r.id}">Comment${r.comments?` (${Object.keys(r.comments).length})`:''}</button>`}
+ if(m.key==='order'&&f.k==='code'&&r.thuHo)return `<span style="color:#e00">${esc(v)}</span>`;
  if(key0(m,f)&&v){const x=Store.get(f.arg,v);if(x)return `<a class="lk" href="#/app/${f.arg}/details/${v}">${esc(x.code)}</a>`}
  if(f.t==='link'&&/^https?:\/\//i.test(v))return `<a href="${esc(v)}" target="_blank" rel="noopener" style="color:var(--blue)">Mở file</a>`;
  if(f.t==='area')return esc(String(v||'').slice(0,120));
@@ -948,7 +955,7 @@ function listView(key,opt={}){
  </div><div class="row" style="margin-top:10px"><button class="btn info" id="gGo">${IC.find} Tìm kiếm</button>${xl?`<button class="btn" id="gX">${IC.xls} Excel</button>`:''}${m.doc||!may('create')?'':`<button class="btn" id="gImp">⬆ Nhập Excel</button><button class="btn" id="gTpl">Mẫu Excel</button>`}<input type="file" id="gFile" accept=".xlsx,.xls,.csv" hidden></div></div></div>
  <div class="panel"><div class="panel-h"><span>${esc(title)} (<span id="gCnt">0</span>)</span></div>
   <div class="kg"><div class="toolbar"><label><input type="checkbox" class="kck" id="gAll"> Chọn tất cả</label><span class="sp" style="flex:1"></span>
-   ${m.doc||['phieuThu','phieuChi'].includes(key)?`<button class="btn" id="gPrint">${IC.print} ${m.doc?'Xem và In':'In'}</button>`:''}${may('create')?`<button class="btn" id="gAdd">${IC.plus} Thêm</button>`:''}${extraBtns}<button class="btn" id="gEdit">${may('edit')?IC.edit+' Sửa':IC.folder+' Xem'}</button>${may('delete')?`<button class="btn" id="gDel">${IC.del} Xóa</button>`:''}</div>
+   ${m.doc||['phieuThu','phieuChi','deptReceipt','deptPayment'].includes(key)?`<button class="btn" id="gPrint">${IC.print} ${m.doc?'Xem và In':'In'}</button>`:''}${may('create')?`<button class="btn" id="gAdd">${IC.plus} Thêm</button>`:''}${extraBtns}<button class="btn" id="gEdit">${may('edit')?IC.edit+' Sửa':IC.folder+' Xem'}</button>${may('delete')?`<button class="btn" id="gDel">${IC.del} Xóa</button>`:''}</div>
   <div class="gridwrap"><table class="grid kt"><thead><tr><th style="min-width:60px">Chọn</th>${cols.map(f=>`<th data-s="${f.k}" style="min-width:${f.t==='area'||['addr','shipAddr'].includes(f.k)?220:f.k==='name'?180:['thuHo','kyGui'].includes(f.k)?80:['bool','dt','date'].includes(f.t)?100:120}px"><div class="kh"><span>${esc(f.l)}${G.sort===f.k?`<br><small>${G.dir>0?'▲':'▼'}</small>`:''}</span><button class="fi ${G.cf[f.k]?'on':''}" data-ff="${f.k}" title="Lọc ${esc(f.l)}" aria-label="Lọc ${esc(f.l)}">${IC.fil}</button></div></th>`).join('')}</tr></thead><tbody id="gBody"></tbody><tfoot id="gFoot"></tfoot></table></div>
   <div class="pager" id="gPager"></div></div></div></div>`;
  const v=$('#view');
@@ -994,7 +1001,7 @@ function listView(key,opt={}){
  v.ondblclick=e=>{const tr=e.target.closest('tbody tr[data-id]');if(tr)openRec(key,tr.dataset.id)};
  $('#gAll').onclick=e=>{const part=rows.slice(G.page*G.size,(G.page+1)*G.size);part.forEach(r=>e.target.checked?G.sel.add(r.id):G.sel.delete(r.id));draw()};
  const selOne=()=>{const ids=[...G.sel].filter(id=>Store.get(key,id));if(ids.length!==1){toast('Hãy chọn 1 dòng','warn');return null}return ids[0]};
- if($('#gAdd'))$('#gAdd').onclick=()=>m.doc?go(m.base+'/create'):formModal(key,null,opt);
+ if($('#gAdd'))$('#gAdd').onclick=()=>['deptReceipt','deptPayment'].includes(key)?debtPay(key):m.doc?go(m.base+'/create'):formModal(key,null,opt);
  $('#gEdit').onclick=()=>{const id=selOne();if(id)openRec(key,id)};
  if($('#gDel'))$('#gDel').onclick=async()=>{const ids=$$('#gBody [data-ck]:checked').map(c=>c.dataset.ck).filter(id=>Store.get(key,id));if(!ids.length)return toast('Chưa chọn dòng nào','warn');if(ids.some(id=>!mayDelete(key,Store.get(key,id))))return toast('Bạn không có quyền xóa dòng đã chọn','warn');
   const locked=ids.filter(id=>Store.get(key,id).approved);if(locked.length&&!ST.role?.isAdmin)return toast('Có chứng từ đã duyệt – chỉ quản trị được xóa','warn');
@@ -1006,12 +1013,43 @@ function listView(key,opt={}){
  if($('#gImp')){$('#gImp').onclick=()=>(key==='product'&&canSyncP()||['customer','supplier'].includes(key)&&canImport())?go('data/import'):$('#gFile').click();$('#gFile').onchange=e=>{const f=e.target.files[0];if(f)importExcel(key,f,opt);e.target.value=''}}
  $$('[data-xb]',v).forEach(b=>b.onclick=()=>{const bt=BTN[key].find(x=>x.id===b.dataset.xb);const id=bt.multi?null:selOne();if(bt.multi||id)bt.fn(id,$$('#gBody [data-ck]:checked').map(c=>c.dataset.ck))});
  ST.refresh=draw;draw();
- if(opt.openNew)setTimeout(()=>formModal(key,null,opt),50);
+ if(opt.openNew)setTimeout(()=>['deptReceipt','deptPayment'].includes(key)?debtPay(key):formModal(key,null,opt),50);
+ if(['payment','receipt'].includes(key))$('.wrap',v).insertAdjacentHTML('afterbegin',`<div class="notice">Như ERP gốc: báo cáo tài chính lấy số từ <b>${key==='payment'?'Phiếu chi':'Phiếu thu'} đã duyệt</b>, không lấy từ trang này.</div>`);
 }
-function openRec(key,id){const m=M[key];if(m.doc)go(m.base+'/edit/'+id);else formModal(key,id)}
+// Thu nợ / Trả nợ như ERP: chọn hóa đơn cấn trừ, tự sinh phiếu thu / phiếu chi chờ kế toán xác nhận và duyệt
+function debtPay(key,party,billIds=[]){const C=key==='deptReceipt',pk=C?'customerId':'supplierId',mod=C?'customer':'supplier',bk=C?'wh_Bill':'wh_BillPurchase',ck=C?'income':'cost',vk=C?'phieuThu':'phieuChi';
+ const G=Store.all(ck).filter(x=>C?true:x.group===NCC),def=G.find(x=>x.name===(C?NOW_:'Chi thanh toán công nợ nhà cung cấp'))||G[0],sel=new Set(billIds);let pid=party||'';
+ const b=modal('Thêm mới '+(C?'thu nợ':'trả nợ'),`<div class="fgrid"><div class="fl"><label>${C?'Nhóm thu':'Nhóm chi phí'} <span class="req">*</span></label><select class="inp" id="dpG">${[...groupBy(G,'group')].map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>`<option value="${x.id}" ${x===def?'selected':''}>${esc(x.code+'_'+x.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+ <div class="fl"><label>${C?'Khách hàng':'Nhà cung cấp'} <span class="req">*</span></label><input class="inp" id="dpC" data-ref="${mod}" data-id="${pid}" value="${esc(refName(mod,pid))}" placeholder="Chọn ${C?'khách hàng':'nhà cung cấp'}"></div>
+ <div class="fl"><label>Hình thức thanh toán <span class="req">*</span></label><select class="inp" id="dpM">${OPT.method.map(x=>`<option ${x==='Chuyển khoản'?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="fl"><label>Ngày ${C?'thu':'chi'} <span class="req">*</span></label><input type="datetime-local" class="inp" id="dpD" value="${nowISO()}"></div>
+ <div class="fl"><label>Công nợ</label><div id="dpN" style="padding-top:6px;font-weight:700"></div></div><div class="fl"><label>Số tiền ${C?'thu':'chi'} <span class="req">*</span></label><input class="inp" id="dpA" style="text-align:right" inputmode="numeric"></div>
+ <div class="fl full"><div style="max-height:220px;overflow:auto"><table class="grid"><thead><tr><th>Chọn</th><th>Hóa đơn</th><th>Ngày</th><th>Hình thức nợ</th><th>Số tiền nợ</th><th>Hạn thanh toán</th></tr></thead><tbody id="dpT"></tbody></table></div></div>
+ <div class="fl"><label>Còn lại</label><div id="dpR" style="font-weight:700"></div></div><div class="fl"><label>Tài khoản phiếu ${C?'thu':'chi'}</label><input class="inp" id="dpK"></div><div class="fl full"><label>Nội dung <span class="req">*</span></label><textarea class="inp" id="dpX"></textarea></div></div>`,'<button class="btn" data-c>Hủy</button><button class="btn success" data-s>'+IC.save+' Lưu</button>');
+ const q=s=>$(s,b);let touched=false,noted=false;
+ const debt=()=>{if(!pid)return 0;if(C)return cusDebt(pid);const p=Store.get('supplier',pid),s=(L,f)=>L.filter(x=>x.supplierId===pid).reduce((a,x)=>a+f(x),0);return (+p?.debtOpen||0)+s(Store.all('wh_BillPurchase'),x=>(+x.total||0)-(+x.paid||0))-s(freeP('phieuChi'),x=>+x.amount||0)-s(Store.all('deptPayment'),x=>+x.amount||0)};
+ const open=()=>Store.all(bk).filter(x=>x[pk]===pid&&+x.debt>0).sort((x,y)=>String(x.dueDate||x.date)>String(y.dueDate||y.date)?1:-1);
+ const calc=()=>{const S=open().filter(x=>sel.has(x.id));if(!touched)q('#dpA').value=S.length?fN(sumBy(S,'debt')):'';if(!noted)q('#dpX').value=S.length?'Thanh toán: '+S.map(x=>x.code).join('; '):'';q('#dpN').textContent=fN(debt());q('#dpR').textContent=fN(debt()-toNum(q('#dpA').value))};
+ const draw=()=>{q('#dpT').innerHTML=open().map(x=>`<tr><td class="c"><input type="checkbox" data-b="${x.id}" ${sel.has(x.id)?'checked':''}></td><td>${esc(x.code)}</td><td>${fD(x.date)}</td><td>${esc(x.debtType||'Tiền mặt')}</td><td class="n">${fN(x.debt)}</td><td>${fD(x.dueDate)}</td></tr>`).join('')||`<tr><td colspan="6" class="muted" style="text-align:center">${pid?'Không có hóa đơn còn nợ':'Chọn '+(C?'khách hàng':'nhà cung cấp')+' để hiện hóa đơn'}</td></tr>`;calc()};
+ combo(q('#dpC'),s=>refItems(mod,s),i=>{pid=i.id;sel.clear();touched=noted=false;draw()});
+ q('#dpT').onchange=e=>{const i=e.target.dataset.b;if(!i)return;e.target.checked?sel.add(i):sel.delete(i);touched=false;calc()};q('#dpA').oninput=()=>{touched=true;calc()};q('#dpA').onblur=e=>e.target.value=fN(toNum(e.target.value));q('#dpX').oninput=()=>noted=true;
+ q('[data-c]').onclick=()=>b.remove();draw();
+ q('[data-s]').onclick=async e=>{const amount=toNum(q('#dpA').value),note=q('#dpX').value.trim(),date=q('#dpD').value,S=open().filter(x=>sel.has(x.id)),btn=e.currentTarget;
+  if(!pid)return toast('Chọn '+(C?'khách hàng':'nhà cung cấp'),'warn');if(!(amount>0))return toast('Nhập số tiền','warn');if(!note||!date)return toast('Nhập ngày và nội dung','warn');if(S.length&&amount>sumBy(S,'debt'))return toast('Số tiền lớn hơn tổng nợ của các hóa đơn đã chọn','warn',6000);
+  let left=amount;const alloc=S.map(x=>{const v=Math.min(left,+x.debt);left-=v;return {billId:x.id,amount:v}}).filter(a=>a.amount>0),id=uid(),vid=uid(),P=Store.get(mod,pid)||{},me=ST.me.id,meta={createdAt:nowISO(),createdBy:me,updatedAt:nowISO(),staffId:me};
+  const rec={id,code:nextCode(key,date),date,[pk]:pid,amount,method:q('#dpM').value,note,docs:alloc.length?'Cấn trừ: '+S.filter(x=>alloc.some(a=>a.billId===x.id)).map(x=>x.code).join('; '):'',alloc,phieuId:vid,[C?'incomeId':'costId']:q('#dpG').value,...meta};
+  const vou={id:vid,code:nextCode(vk,date),date,[pk]:pid,[C?'incomeId':'costId']:q('#dpG').value,[C?'payer':'payee']:P.name||'',addr:P.addr||'',reason:note,amount,account:q('#dpK').value.trim(),method:rec.method,deptId:id,...(C?{}:{payCode:rec.code}),...meta};
+  btn.disabled=true;try{await Store.atomic(d=>{const r=clean(rec),v=clean(vou);applyRows(d,key,[r],{});applyRows(d,vk,[v],{},true);if(v.payCode)v.payCode=r.code;reconcile(d);return d},true)}catch(x){btn.disabled=false;return toast('Chưa lưu • '+x.message,'err',8500)}
+  b.remove();toast('Đã lưu '+rec.code+' và phiếu '+(C?'thu ':'chi ')+vou.code+' chờ xác nhận, duyệt','ok',7000);ST.refresh?.()}
+}
+// Nút "Chi tiết thanh toán nợ" trên báo cáo Công nợ khách hàng
+function debtButtons(ids,R){const T=$$('#rOut table.grid tbody tr');if(!T.length||!ids.length||$('#rOut [data-dq]'))return;$('#rOut thead tr').insertAdjacentHTML('beforeend','<th></th>');$('#rOut tfoot tr')?.insertAdjacentHTML('beforeend','<td></td>');T.forEach((tr,i)=>ids[i]&&tr.insertAdjacentHTML('beforeend',`<td><button class="btn sm vio" data-dq="${ids[i]}">Chi tiết thanh toán nợ</button></td>`));
+ $('#rOut').onclick=e=>{const b=e.target.closest('[data-dq]');if(!b)return;const id=b.dataset.dq,L=[...Store.all('deptReceipt'),...freeP('phieuThu')].filter(x=>x.customerId===id&&inP(x.date,{from:R.from,to:R.to})).sort((a,b)=>a.date>b.date?1:-1);
+  const w=modal('Chi tiết thanh toán',`<b>Khách hàng: ${esc(refName('customer',id))}</b><table class="grid" style="margin-top:8px"><thead><tr>${['STT','Mã phiếu','Ngày thu','Chứng từ','Số tiền','Ghi chú'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${L.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.code)}</td><td>${fDT(x.date)}</td><td>${esc(x.docs||refName('wh_Bill',x.billId))}</td><td class="n">${fN(x.amount)}</td><td>${esc(x.note||x.reason)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Chưa có khoản thu trong kỳ</td></tr>'}</tbody><tfoot><tr><td colspan="4" class="n">TỔNG CỘNG</td><td class="n">${fN(sumBy(L,'amount'))}</td><td></td></tr></tfoot></table>`,`<button class="btn" data-c>Trở lại</button>${allow(TBL.deptReceipt,'create')?'<button class="btn info" data-p>Thanh toán</button>':''}`);
+  $('[data-c]',w).onclick=()=>w.remove();if($('[data-p]',w))$('[data-p]',w).onclick=()=>{w.remove();debtPay('deptReceipt',id)}}}
+function openRec(key,id){const m=M[key];if(['deptReceipt','deptPayment'].includes(key)&&Store.get(key,id)?.phieuId)return printDoc(key,[id]);if(m.doc)go(m.base+'/edit/'+id);else formModal(key,id)}
 function refItems(mod,q){const m=M[mod];const nq=norm(q);let a=mod==='store'?myStores():Store.all(mod);if(mod==='customer'||mod==='product')a=a.filter(r=>!r.hidden);
- if(nq)a=a.filter(r=>norm((r.code||'')+' '+(r[m.disp]||r.name||'')+' '+(r.phone||'')+' '+(r.mst||'')+' '+(r.contact||'')+' '+(r.barcode||'')).includes(nq));
- return a.slice(0,60).map(r=>({id:r.id,label:(r[m.disp]||r.name||r.code||''),sub:[r.code,r.contact,r.phone,r.mst&&'MST '+r.mst,r.addr].filter(Boolean).join(' · ')}))}
+ if(nq)a=a.filter(r=>norm((r.code||'')+' '+(r[m.disp]||r.name||'')+' '+(r.phone||'')+' '+(r.mst||'')+' '+(r.contact||'')+' '+(r.barcode||'')+(['cost','income'].includes(mod)?' '+(r.group||''):'')).includes(nq));
+ return a.slice(0,60).map(r=>({id:r.id,label:(r[m.disp]||r.name||r.code||''),sub:[r.code,['cost','income'].includes(mod)?r.group:'',r.contact,r.phone,r.mst&&'MST '+r.mst,r.addr].filter(Boolean).join(' · ')}))}
 
 /* =================== COMBO TÌM KIẾM =================== */
 function combo(input,getItems,onPick){let box=null,items=[],idx=0;
@@ -1070,6 +1108,7 @@ function formModal(key,id,opt={}){const m=M[key];const r=id?Store.get(key,id):Ob
   if(key==='customer'&&!o.shipAddr)o.shipAddr=o.addr;const pw=o.password||'';delete o.password;calcSimple(key,o);
   for(const f of fs){if((f.req||f.freq)&&!f.lock&&(o[f.k]===''||o[f.k]==null)&&f.t!=='pass')return toast('Vui lòng nhập: '+f.l,'warn')}
 
+  if(key==='phieuChi'&&o.hasInvoice&&(!o.invoiceNo||!o.invoiceDate))return toast('Có hóa đơn thì phải nhập Mã HĐ, Ngày HĐ và VAT (%)','warn');
   if(m.F.code&&!o.code)o.code=nextCode(key,o[m.date]);
   if(m.F.code&&o.code){const dup=Store.all(key).find(x=>x.id!==id&&x.code===o.code);if(dup)return toast('Mã '+o.code+' đã tồn tại','warn')}
   if(opt.kind&&isNew)o.kind=opt.kind;
@@ -1110,9 +1149,10 @@ function calcDoc(key,d){const L=d.lines||[];L.forEach(l=>calcLine(key,l));
  const pm=d.customerId?Store.get('customer',d.customerId):(d.supplierId?Store.get('supplier',d.supplierId):null);if(M[key].F.mst&&pm)d.mst=pm.mst||'';
  return d}
 function paidFor(key,d){if(!d.id)return key==='wh_Bill'||key==='wh_BillPurchase'?(+d.paid||0):0;if(key==='order')return Store.all('phieuThu').filter(p=>(p.orderId||Store.get('wh_Bill',p.billId)?.orderId)===d.id).reduce((s,p)=>s+(+p.amount||0),0)+Store.all('wh_Bill').filter(p=>p.orderId===d.id).reduce((s,p)=>s+(+p.paid||0),0);
- if(key==='wh_Bill')return (+d.paid||0)+Store.all('phieuThu').filter(p=>p.billId===d.id).reduce((s,p)=>s+(+p.amount||0),0);
+ const al=(k,f)=>Store.all(k).flatMap(x=>x.alloc||[]).filter(f).reduce((s,a)=>s+(+a.amount||0),0);
+ if(key==='wh_Bill')return al('deptReceipt',a=>a.billId===d.id)+(+d.paid||0)+Store.all('phieuThu').filter(p=>p.billId===d.id).reduce((s,p)=>s+(+p.amount||0),0);
  if(key==='orderPurchase')return Store.all('phieuChi').filter(p=>(p.orderPurchaseId||Store.get('wh_BillPurchase',p.purchaseBillId)?.orderPurchaseId)===d.id).reduce((s,p)=>s+(+p.amount||0),0)+Store.all('wh_BillPurchase').filter(p=>p.orderPurchaseId===d.id).reduce((s,p)=>s+(+p.paid||0),0);
- if(key==='wh_BillPurchase')return (+d.paid||0)+Store.all('phieuChi').filter(p=>p.purchaseBillId===d.id).reduce((s,p)=>s+(+p.amount||0),0);return 0}
+ if(key==='wh_BillPurchase')return al('deptPayment',a=>a.billId===d.id)+(+d.paid||0)+Store.all('phieuChi').filter(p=>p.purchaseBillId===d.id).reduce((s,p)=>s+(+p.amount||0),0);return 0}
 
 // Thanh kéo co giãn trong màn hình lập đơn; nhớ kích thước trên từng máy
 function bindSplit(ed){
@@ -1256,12 +1296,13 @@ const BTN={
  supplier:[{id:'xl',label:'🔄 Đồng bộ từ Excel ERP',multi:1,need:()=>canImport()&&allow('Supplier','create'),fn:()=>go('data/import')}],
  order:[{id:'hdxk',label:'📂 Xem - Hóa đơn - Xuất kho',fn:id=>go('order/details/'+id)}],
  orderPurchase:[{id:'ct',label:'📂 Xem - Hóa đơn - Nhập kho',fn:id=>go('orderPurchase/details/'+id)}],
- wh_Bill:[{id:'pt',label:'💵 Thanh toán',need:()=>allow('PhieuThu','create'),fn:id=>{const b=Store.get('wh_Bill',id);if(!b.debt)return toast("Hóa đơn đã thanh toán đủ","warn");formModal('phieuThu',null,{preset:{customerId:b.customerId,billId:id,orderId:b.orderId||'',amount:b.debt,reason:'Thu tiền hóa đơn '+b.code,method:'Chuyển khoản'}})}}],
- wh_BillPurchase:[{id:'pc',label:'💵 Thanh toán',need:()=>allow('PhieuChi','create'),fn:id=>{const b=Store.get('wh_BillPurchase',id);if(!b.debt)return toast('Hóa đơn đã thanh toán đủ','warn');formModal('phieuChi',null,{preset:{supplierId:b.supplierId,purchaseBillId:id,orderPurchaseId:b.orderPurchaseId||'',amount:b.debt,payee:refName('supplier',b.supplierId),reason:'Thanh toán hóa đơn mua '+b.code,method:'Chuyển khoản'}})}}],
+ wh_Bill:[{id:'pt',label:'💵 Thanh toán',need:()=>allow(TBL.deptReceipt,'create'),fn:id=>{const b=Store.get('wh_Bill',id);if(!b.debt)return toast('Hóa đơn đã thanh toán đủ','warn');debtPay('deptReceipt',b.customerId,[id])}}],
+ wh_BillPurchase:[{id:'pc',label:'💵 Thanh toán',need:()=>allow(TBL.deptPayment,'create'),fn:id=>{const b=Store.get('wh_BillPurchase',id);if(!b.debt)return toast('Hóa đơn đã thanh toán đủ','warn');debtPay('deptPayment',b.supplierId,[id])}}],
+ phanBoNgoai:[{id:'pb',label:'💵 Chi phân bổ',need:()=>allow('PhieuChi','create'),fn:id=>{const x=Store.get('phanBoNgoai',id),n=+x.paidMonths||0;if(n>=+x.months)return toast('Khoản này đã chi đủ '+fN(x.months)+' tháng','warn');const last=n===+x.months-1;formModal('phieuChi',null,{preset:{costId:Store.all('cost').find(c=>c.code==='CPCCDC')?.id||'',amount:last?(+x.amount||0)-(+x.monthly||0)*n:+x.monthly,payee:x.person||'',addr:x.addr||'',reason:x.reason||'Chi phân bổ '+x.code,attach:x.code+' tháng '+(n+1)+'/'+x.months,allocId:id},onSaved:()=>Store.patch('phanBoNgoai',id,{paidMonths:n+1,remain:+x.months-n-1}).catch(e=>toast(e.message,'err'))})}}],
  staff:[{id:'pq',label:'🔐 Phân quyền',need:()=>allow('Staff','Permission'),fn:id=>go('catalog/staff/permission/'+id)}],
  product:[{id:'sp',label:'🔄 Đồng bộ từ Excel ERP',multi:1,need:()=>canSyncP(),fn:()=>go('catalog/syncProduct')},{id:'bc',label:'▥ In mã vạch',multi:1,fn:(id,ids)=>printBarcode(ids)}],
  store:[{id:'nxt',label:'🔄 Đồng bộ từ Excel N-X-T',multi:1,need:()=>can('warehouse/syncNXT'),fn:()=>go('warehouse/syncNXT')}],
- imported:[{id:'nxt',label:'🔄 Đồng bộ từ Excel N-X-T',multi:1,need:()=>can('warehouse/syncNXT'),fn:()=>go('warehouse/syncNXT')},{id:'ok',label:'✔ Duyệt & nhập kho',need:()=>allow('Wh_Store_Imported','Approve')&&allow('Wh_Store_Imported','Import'),fn:(id,ids)=>bulkFlag('imported',ids,{approved:true,done:true}),multi:1}],
+ imported:[{id:'tl',label:'💵 Chi tiền hàng trả',need:()=>allow('PhieuChi','create'),fn:id=>{const x=Store.get('imported',id);if(!/trả hàng bán|thu hồi/.test(x.type||''))return toast('Chỉ dùng cho phiếu Nhập trả hàng bán hoặc Nhập thu hồi','warn');if(Store.all('phieuChi').some(p=>p.importId===id))return toast('Phiếu nhập này đã có phiếu chi','warn');formModal('phieuChi',null,{preset:{costId:Store.all('cost').find(c=>c.name==='Hàng bán trả lại')?.id||'',amount:+x.total||0,payee:refName('customer',x.customerId),addr:Store.get('customer',x.customerId)?.addr||'',reason:'Chi tiền cho phiếu nhập: '+x.code,attach:x.note||'',importId:id}})}},{id:'nxt',label:'🔄 Đồng bộ từ Excel N-X-T',multi:1,need:()=>can('warehouse/syncNXT'),fn:()=>go('warehouse/syncNXT')},{id:'ok',label:'✔ Duyệt & nhập kho',need:()=>allow('Wh_Store_Imported','Approve')&&allow('Wh_Store_Imported','Import'),fn:(id,ids)=>bulkFlag('imported',ids,{approved:true,done:true}),multi:1}],
  exported:[{id:'ok',label:'✔ Duyệt & xuất kho',need:()=>allow('Wh_Store_Exported','Approve')&&allow('Wh_Store_Exported','Export'),fn:(id,ids)=>bulkFlag('exported',ids,{approved:true,done:true}),multi:1}],
 
 };
@@ -1416,11 +1457,11 @@ function reportView(type){
   head=['Nhân viên','Số đơn','Số KH','Số lượng','Doanh thu','Giá vốn','Lợi nhuận gộp','Công nợ'];rows=Object.entries(a).map(([s,r])=>[refName('staff',s)||'?',r.n,r.c.size,r.q,r.v,r.cost,r.v-r.cost,r.debt]).sort((x,y)=>y[4]-x[4]);num=[1,2,3,4,5,6,7];if(!seeCost()){head.splice(5,2);rows.forEach(r=>r.splice(5,2));num=[1,2,3,4,5]}sum=num;
   if(R.staff){const det=os.sort((x,y)=>x.date>y.date?-1:1).map(o=>[o.code,fDT(o.date),refName('customer',o.customerId),o.qty,o.total,o.status,o.debt]);extra=tableHTML(['Mã đơn','Ngày','Khách hàng','SL','Tổng tiền','Trạng thái','Còn nợ'],det,[3,4,6],[3,4,6],'Chi tiết đơn hàng')}}
  if(type==='debtC'||type==='debtS'){const C=type==='debtC';const parts=Store.all(C?'customer':'supplier').filter(c=>!C||!R.staff||c.staffId===R.staff||Store.all('order').some(o=>o.customerId===c.id&&o.staffId===R.staff));
-  const docs=C?Store.all('wh_Bill'):Store.all('wh_BillPurchase');const pays=C?[...Store.all('phieuThu'),...Store.all('deptReceipt')]:[...Store.all('phieuChi'),...Store.all('deptPayment')];const pk=C?'customerId':'supplierId';
+  const docs=C?Store.all('wh_Bill'):Store.all('wh_BillPurchase');const pays=C?[...freeP('phieuThu'),...Store.all('deptReceipt')]:[...freeP('phieuChi'),...Store.all('deptPayment')];const pk=C?'customerId':'supplierId';
   rows=parts.map(c=>{let o=+c.debtOpen||0,inv=0,pay=0;docs.filter(d=>d[pk]===c.id).forEach(d=>{const dd=String(d.date).slice(0,10);const v=+d.total||0,p=+d.paid||0;if(dd<R.from){o+=v-p}else if(dd<=R.to){inv+=v;pay+=p}});
    pays.filter(p=>p[pk]===c.id).forEach(p=>{const dd=String(p.date).slice(0,10);if(dd<R.from)o-=+p.amount||0;else if(dd<=R.to)pay+=+p.amount||0});
-   return C?[c.code,c.name,o,inv,pay,o+inv-pay]:[c.code,c.name,o,inv,pay,o+inv-pay,c.addr||'']}).filter(r=>r[2]||r[3]||r[4]);
-  head=C?['Mã','Khách hàng','Đầu kỳ','Hóa đơn','Thanh toán','Cuối kỳ']:['Mã','NCC','Đầu kỳ','Phiếu mua','Thanh toán','Cuối kỳ','Địa chỉ'];num=[2,3,4,5];sum=num;
+   return C?[c.code,c.name,o,inv,pay,o+inv-pay,c.id]:[c.code,c.name,o,inv,pay,o+inv-pay,c.addr||'']}).filter(r=>r[2]||r[3]||r[4]);
+  head=C?['Mã','Khách hàng','Đầu kỳ','Hóa đơn','Thanh toán','Cuối kỳ']:['Mã','NCC','Đầu kỳ','Phiếu mua','Thanh toán','Cuối kỳ','Địa chỉ'];num=[2,3,4,5];sum=num;const IDS=C?rows.map(r=>r.splice(6,1)[0]):[];if(C)setTimeout(()=>debtButtons(IDS,R),0);
   extra=`<div class="muted" style="margin-bottom:8px">Nợ phát sinh tính theo ${C?'Hóa đơn bán hàng':'Hóa đơn mua hàng'}; thanh toán gồm ${C?'Phiếu thu + Thu nợ':'Phiếu chi + Trả nợ'} + số đã thanh toán ghi trên hóa đơn.</div>`}
  if(type==='tkImp'){const a=Store.all('imported').filter(x=>inR(x.date,R)&&(!R.store||x.storeId===R.store)).sort((x,y)=>x.date>y.date?1:-1);
   head=['Mã','Loại','Nhà cung cấp','Nhân viên','Ngày nhập','Kho','Số lượng','Tổng tiền','Đã nhập kho','Ghi chú'];rows=a.map(x=>[x.code,x.type||'',refName('supplier',x.supplierId)||refName('customer',x.customerId),refName('staff',x.staffId),fDT(x.date),refName('store',x.storeId),x.qty||0,x.total||0,x.done?'✔':'',x.note||'']);num=[6,7];sum=num}
@@ -1670,7 +1711,8 @@ function syncView(){
 }
 
 /* =================== NHÓM, NGÀNH HÀNG KHAI SẴN & ĐỒNG BỘ SẢN PHẨM TỪ EXCEL ERP =================== */
-const PRESET={cost:[["Chi phí điện, nước, Intenet, điện thoại","Chi phí quản lý kinh doanh"],["Chi phí mua sắm vật dụng, thiết bị (không phân bổ)","Chi phí quản lý kinh doanh"],["Chi phí dịch vụ mua ngoài khác","Chi phí quản lý kinh doanh"],["Chi phí thuê văn phòng","Chi phí quản lý kinh doanh"],["Chi phí phúc lợi khác","Chi phí quản lý kinh doanh"],["Chi phí quản lý khác","Chi phí quản lý kinh doanh"],["Chi phí BHXH, BHYT, BHTN trích lập trong kỳ","Chi phí quản lý kinh doanh"],["Chi phí văn phòng phẩm","Chi phí quản lý kinh doanh"],["Chi phí tuyển dụng","Chi phí quản lý kinh doanh"],["Kinh phí công đoàn","Chi phí quản lý kinh doanh"],["Trích chi phí phân bổ đầu tư cho hoạt động bán hàng","Chi phí bán hàng"],["Chi phí vận chuyển hàng hóa","Chi phí bán hàng"],["Chi phí tiếp thị, hỗ trợ bán hàng","Chi phí bán hàng"],["Chi phí lãi vay","Chi phí tài chính"],["Chi phí ngân hàng","Chi phí tài chính"]],income:["Thu hỗ trợ từ nhà cung cấp","Thu lãi nhập vốn","Thu nhập khác từ khách hàng"],
+const PRESET={cost:[["Chi phí quản lý kinh doanh","CPBH","Chi phí BHXH, BHYT, BHTN trích lập trong kỳ"],["Chi phí quản lý kinh doanh","CPDK","Chi phí đăng ký Công bố sản phẩm"],["Chi phí quản lý kinh doanh","CPDVMNK","Chi phí dịch vụ mua ngoài khác"],["Chi phí quản lý kinh doanh","CPVP","Chi phí điện, nước, Intenet, điện thoại"],["Chi phí quản lý kinh doanh","CPPL","Chi phí dự phòng (không sử dụng)"],["Chi phí quản lý kinh doanh","CPKHTSCD","Chi phí khấu hao TSCĐ"],["Chi phí quản lý kinh doanh","CP LUONG","Chi phí lương nhân viên"],["Chi phí quản lý kinh doanh","CPQLC","Chi phí mua sắm khác (không sử dụng)"],["Chi phí quản lý kinh doanh","CPSCVP","Chi phí mua sắm thiết bị văn phòng (không sử dụng)"],["Chi phí quản lý kinh doanh","CPMSP","Chi phí mua sắm vật dụng, thiết bị (không phân bổ)"],["Chi phí quản lý kinh doanh","CPCCDC","Chi phí phân bổ CCDC"],["Chi phí quản lý kinh doanh","CHI PHAT VPHC THUE","Chi phí phạt VPHC về Thuế"],["Chi phí quản lý kinh doanh","CPPLK","Chi phí phúc lợi khác"],["Chi phí quản lý kinh doanh","CPK","Chi phí quản lý khác"],["Chi phí quản lý kinh doanh","CPTHUEMONBAI","Chi phí Thuế môn bài"],["Chi phí quản lý kinh doanh","CPTM","CHI PHÍ THUÊ MƯỚN VĂN PHÒNG& KHO (không sử dụng)"],["Chi phí quản lý kinh doanh","CPTHUENOPTHAY","Chi phí Thuế nộp thay"],["Chi phí quản lý kinh doanh","CPTHUE","Chi phí thuê văn phòng"],["Chi phí quản lý kinh doanh","CPTRUOC","CHI PHÍ TRẢ TRƯỚC (không sử dụng)"],["Chi phí quản lý kinh doanh","CPTLDP","Chi phí trích lập dự phòng (nếu có)"],["Chi phí quản lý kinh doanh","CPTD","Chi phí tuyển dụng"],["Chi phí quản lý kinh doanh","CPVPP","Chi phí văn phòng phẩm"],["Chi phí quản lý kinh doanh","KPI-KETOAN","Chi thưởng KPI cho kế toán"],["Chi phí quản lý kinh doanh","KPI-KV","Chi thưởng KPI cho kho vận"],["Chi phí quản lý kinh doanh","CPTHUONGNV","Chi thưởng KPI cho kinh doanh"],["Chi phí quản lý kinh doanh","KPi-KD","CHI THƯỞNG NHÂN VIÊN"],["Chi phí quản lý kinh doanh","THU NHAP BGĐ","Chi tổng thu nhập BGĐ"],["Chi phí quản lý kinh doanh","THU NHAP KT","Chi tổng thu nhập Kế toán"],["Chi phí quản lý kinh doanh","THUNHAP KHO VAN","Chi tổng thu nhập Kho vận"],["Chi phí quản lý kinh doanh","THUNHAP KINH DOANH","Chi tổng thu nhập Kinh doanh"],["Chi phí quản lý kinh doanh","KPCD","Kinh phí công đoàn"],["Chi phí bán hàng","CPGN","Chi phí bưu chính"],["Chi phí bán hàng","CPTK","Chi phí công tác và tiếp khách"],["Chi phí bán hàng","CPMNK","Chi phí dịch vụ mua ngoài khác"],["Chi phí bán hàng","CPHM","Chi phí hàng tặng mẫu khác (không thuộc xuất trong phần mềm)"],["Chi phí bán hàng","CPKM","Chí phí hỗ trợ bán hàng khác"],["Chi phí bán hàng","CPNK","Chi phí nhập khẩu"],["Chi phí bán hàng","CPXLCNKD","Chi phí nợ khó đòi"],["Chi phí bán hàng","CPĐH","Chi phí phụ cấp cho nhân viên"],["Chi phí bán hàng","CPQTKH","Chi phí quà tặng khách hàng"],["Chi phí bán hàng","CPTTKH","Chi phí Thưởng cho khách hàng"],["Chi phí bán hàng","CPQC","Chi phí tiếp thị, hỗ trợ bán hàng"],["Chi phí bán hàng","CPGH","Chi phí vận chuyển hàng hóa"],["Chi phí bán hàng","CPVDBH","Chi phí vật dụng cho kinh doanh (không cần nhập)"],["Chi phí bán hàng","CPKHAC","Chí phí xúc tiến thương mại"],["Chi phí bán hàng","CPPBĐT","Trích chi phí phân bổ đầu tư cho hoạt động bán hàng"],["Chi phí tài chính","CPTV.LV01","Chi phí lãi vay"],["Chi phí tài chính","CPTC","Chi phí lãi vay mua sắm TSCĐ"],["Chi phí tài chính","CPCK","Chi phí ngân hàng"],["Các khoản giảm trừ doanh số","CPTDS","Chiết khấu thương mại"],["Các khoản giảm trừ doanh số","CGTK","Giảm giá hàng bán"],["Các khoản giảm trừ doanh số","CĐTH","Hàng bán trả lại"],["Quỹ phúc lợi, khen thưởng","CPKT","QUỸ KHEN THƯỞNG KPI TRÍCH LẬP TRONG KỲ - TK 3531"],["Quỹ phúc lợi, khen thưởng","CPPL1","QUỸ PHÚC LỢI TRÍCH LẬP ( Sinh Nhật- Nghĩ Mát- Qùa Tặng..) TK 3532"],["Quỹ phúc lợi, khen thưởng","CPTQL","QUY THƯỞNG QUẢN LÝ ĐIỀU HÀNH CTY - TK 3534"],["Thanh toán nhà cung cấp","CĐH01","Chi thanh toán công nợ nhà cung cấp"],["Thuế phải nộp","VAT","Thuế GTGT phải nộp"],["Thuế phải nộp","TNCN","Thuế TNCN trích nộp"],["Thuế phải nộp","TNDN","Thuế TNDN trích nộp"]],
+ income:[["Các khoản thu nhập","THH","Thu cấn trừ hàng bán trả lại"],["Các khoản thu nhập","TN01","Thu hỗ trợ từ nhà cung cấp"],["Các khoản thu nhập","TN02","Thu từ nợ phải thu kỳ này"],["Các khoản thu nhập","TN04","Thu từ nợ phải thu kỳ trước"],["Các khoản thu nhập","TN05","Thu lãi nhập vốn"],["Các khoản thu nhập","TNCHUOI","Thu nhập khác từ khách hàng"],["Các khoản thu nhập","TNCLG","Thu chệnh lệch giá bán - giá mua"],["Các khoản thu nhập","TNCLTG","Thu nhập từ chênh lệch tỷ giá hàng nhập khẩu"],["Các khoản thu nhập","TNCTN","Thu cấn trừ công nợ khách hàng"],["Các khoản thu nhập","TNK","Thu nhập khác"],["Thu từ các khoản khác","TNKDT","Thu cấn trừ chi phí giá vốn đầu tư"]],
  store:[["WS","KHO IDECO TRONG VP","9/3 Trịnh Đình Thảo, Phường Hoà Thạnh, Quận Tân Phú, TP Hồ Chí Minh","Dùng lưu trữ hàng hóa kinh doanh"],["KVPP","KHO VĂN PHÒNG PHẨM & THIẾT BỊ","9/3 Trịnh Đình Thảo- P.Hòa Thạnh- Q. Tân Phú, TP Hồ Chí Minh","Dùng lưu văn phòng phẩm và thiết bị"],["KVD","KHO VẬT DỤNG TIẾP THỊ","9/3 Trịnh Đình Thảo, Phường Hoà Thạnh, Quận Tân Phú, TP Hồ Chí Minh","Kho này được dùng nhập sản lượng vật dụng- tiếp thị"],["WSoutside","NƠI HÀNG ĐƯỢC GIAO KÝ GỬI ( kho ký gửi)","","Dùng cho Hàng gửi ở kho khách hàng để bán ký gửi, hoặc nhờ bán dùm ở kho khác"],["HONG","KHO HÀNG HỎNG CHỜ XỬ LÝ","9/3 Trịnh Đình Thảo, Quận Tân Phú, TP Hồ Chí Minh","Dùng lưu trữ hàng hư hỏng khách trả về, hết hạn sử dụng, sinh hóa, không đủ tiêu chuân bán hàng"]],
  nganhHang:[["THUOC01","DANH MỤC THUỐC CHO KÊNH BV",0],["DCPVKD","DỤNG CỤ PHỤC VỤ KINH DOANH",0],["DMP01","Nhóm DMP nhập khẩu",8],["DMP02","Nhóm DMP trong nước",8],["SAMPLE","Nhóm hàng mẫu - sample",0],["TPBVSK","Nhóm sản phẩm bảo vệ sức khỏe",8],["MEDIVCE","Nhóm Thiết bị y tế",5],["THUOC","Nhóm Thuốc",5],["THUOC02","NHÓM THUỐC CHO KÊNH ĐẠI LÝ - NHÀ THUỐC",0],["TSCĐ","TÀI SẢN CỐ ĐỊNH VĂN PHÒNG",0],["VPP","Văn phòng phẩm & Thiết bị",8],["VDSKINFRINK","VẬT DỤNG  KHÁC",0],["VDBEYOND","VẬT DỤNG BEYOND",0],["VDKHAC","VẬT DỤNG SKINFRINK",0]],
  productGroup:[["DÒNG ĐIỀU TRỊ DA LIỄU 01","Nhóm DMP nhập khẩu","BEYOND PLUS"],["KÍCH THÍCH MỌC TÓC VÀ NGĂN RỤNG TÓC","Nhóm sản phẩm bảo vệ sức khỏe","ISOMAX_001_IDS"],["DƯỢC MỸ PHẨM DA LIỄU NHÓM 2","Nhóm DMP trong nước","BEYOND PLUS01"],["TỜ RƠI NHÓM SẢN PHẨM BERICH","VẬT DỤNG  KHÁC","TOROIBERICH"],["TỜ RƠI NHÓM SẢN PHẨM BEYOND PLUS","VẬT DỤNG BEYOND","TOROIBEYOND"],["ÁO THUN ANCESIL","VẬT DỤNG BEYOND","AOTHUN"],["THÙNG CARTON, TÚI ĐỰNG HÀNG","VẬT DỤNG  KHÁC","TDH"],["TÚI NI LONG CÁC LOẠI CHO KINH DOANH","DỤNG CỤ PHỤC VỤ KINH DOANH","DCKD"],["TƠ RƠI SẢN PHẨM","VẬT DỤNG SKINFRINK","VDKHAC"],["DƯỢC MỸ PHẨM DA LIỄU NHÓM 1","Nhóm DMP nhập khẩu","DLIEU"],["TĂNG CƯỜNG SINH LÝ CHO NAM","Nhóm sản phẩm bảo vệ sức khỏe","TPCN-CHO NAM"],["NÓN BẢO HIỂM","VẬT DỤNG SKINFRINK","NBH"],["THƯ MỜI","VẬT DỤNG SKINFRINK","TM"],["AO MUA BEYOND PLUS","VẬT DỤNG BEYOND","AOMUA"],["Dụng cụ văn phòng phẩm","Văn phòng phẩm & Thiết bị","VPP"],["Thiết bị văn phòng","TÀI SẢN CỐ ĐỊNH VĂN PHÒNG","TBVP"],["NHÓM COLLAGEN","Nhóm sản phẩm bảo vệ sức khỏe","TCOLLAGEN"],["Vitamin ABC","Nhóm sản phẩm bảo vệ sức khỏe","VITAMIN"],["NHÓM SẢN PHẨM ĐĂNG KÝ DỤNG CỤ Y TẾ","Nhóm Thiết bị y tế","SP-MEDIV"],["THUỐC CHO BỆNH VIỆN","Nhóm Thuốc","THUOCOTC"],["THUỐC KÊ TOA ( Rx)","Nhóm Thuốc","THUOCKT"],["ĐỒNG PHỤC IDECO","Văn phòng phẩm & Thiết bị","DONGPHUC"],["NHÓM THUỐC CHO KÊNH BỆNH VIÊN- GIÁ CHUẨN CB","Nhóm Thuốc","THUOC04"],["HÀNG MẪU","Nhóm DMP trong nước","SAMPLE"],["NHÓM THUỐC CHO KÊNH ĐẠI LÝ - GIÁ CÓ CHỈNH","NHÓM THUỐC CHO KÊNH ĐẠI LÝ - NHÀ THUỐC","THUOC02"]]};
@@ -1686,7 +1728,7 @@ function catFinder(d,k,pre,made){
 const presetNganh=new Map(PRESET.productGroup.map(([g,n])=>[nkey(g),n]));
 // Danh mục khai sẵn nằm ngay trong ứng dụng: ghép vào dữ liệu mỗi lần đọc và mỗi lần ghi,
 // nên máy nào mở lên cũng thấy, không phụ thuộc lần ghi đầu tiên lên Firebase.
-const PRESET_VER=4;
+const PRESET_VER=5;
 function ensurePreset(d){
  const empty=k=>!Object.keys(d[k]||{}).length,full=d._settings?.seeded!==PRESET_VER;
  if(!full&&!empty('store')&&!empty('nganhHang')&&!empty('productGroup'))return d;
@@ -1700,7 +1742,10 @@ function ensurePreset(d){
  if(full||empty('nganhHang')||empty('productGroup')){
   const N=new Map(PRESET.nganhHang.map(([c,n,tax],i)=>[nkey(n),put('nganhHang',i,c,n,{tax})]));
   PRESET.productGroup.forEach(([g,n,c],i)=>put('productGroup',i,c,g,{nganhHangId:N.get(nkey(n))}))}
- if(full){PRESET.cost.forEach(([n,g],i)=>put('cost',i,'CP'+pad(i+1),n,{group:g}));PRESET.income.forEach((n,i)=>put('income',i,'TN'+pad(i+1),n,{group:'Các khoản thu nhập'}))}
+ if(full)for(const k of ['cost','income'])PRESET[k].forEach(([g,c,n],i)=>{const T=values(d,k),s=x=>nkey(x.name)===nkey(n);let o=T.find(x=>s(x)&&nkey(x.group)===nkey(g))||T.find(x=>s(x)&&!x.group);
+  const free=!T.some(x=>x!==o&&pcode(x.code)===pcode(c));
+  if(o){if(free&&o.code!==c&&/^(CP|TN)\d\d$|^DM/.test(o.code||'')||!o.group){if(free)o.code=c;o.group=g;o._rev=(o._rev||0)+1}}
+  else{const id='erp5_'+k+'_'+i;if(!(d[k]||={})[id])d[k][id]={id,code:free?c:c+'_ERP',name:n,group:g,createdAt:'2026-12-30T00:00',_rev:1}}});
  (d._settings||={}).seeded=PRESET_VER;return d
 }
 async function seedCatalog(){
@@ -1928,7 +1973,7 @@ function dueOf(d){const t=d.debtType||'',n=t==='Nợ trong kỳ'?(+d.debtDays||3
 const FLOW={order:{bill:'wh_Bill',stock:'exported',link:'orderId',party:'customerId',pk:'customer',pl:'Khách hàng',bl:'Hóa đơn',sl:'Xuất kho',done:'Xuất kho?'},
  orderPurchase:{bill:'wh_BillPurchase',stock:'imported',link:'orderPurchaseId',party:'supplierId',pk:'supplier',pl:'Nhà cung cấp',bl:'Hóa đơn mua',sl:'Nhập kho',done:'Nhập kho?'}};
 const linked=(key,id,w)=>Store.all(FLOW[key][w]).filter(x=>x[FLOW[key].link]===id);
-const stepOf=(key,id)=>{const n=(linked(key,id,'bill').length?1:0)+(linked(key,id,'stock').length?1:0);return n};
+const stepOf=(key,id)=>{return linked(key,id,'stock').length?2:linked(key,id,'bill').length?1:0};
 // Tạo ngay hóa đơn hoặc phiếu kho từ đơn, giống nút Hóa đơn / Xuất kho của ERP
 async function makeFrom(key,id,w){
  const F=FLOW[key],o=Store.get(key,id),dst=F[w];
@@ -1999,6 +2044,13 @@ function cashHTML(key,d){const s=settings(),thu=key==='phieuThu',cat=Store.get(t
  <h1 style="margin-bottom:6px">PHIẾU ${thu?'THU':'CHI'}</h1><div style="text-align:center">${vnDay(d.date)}</div><div class="n">${thu?'Nợ':'Có'}: ${esc(d.account||'')}</div>
  <div style="line-height:2.1">Người ${thu?'nộp':'nhận'} tiền: ${esc(who)}<br>Địa chỉ: ${esc(adr)}<br>Lý do ${thu?'thu':'chi'}: ${esc(d.reason||'')}<br>Số tiền: ${fE(d.amount)}<br>Viết bằng chữ: ${docChu(d.amount)}<br>Kèm theo: ${esc(d.attach||'')}</div>
  <div class="sig"><div><b>Người lập</b><span>${esc(refName('staff',d.createdBy||d.staffId))} (đã lập)</span></div><div><b>Người ${thu?'nộp':'nhận'} tiền</b><span></span></div><div><b>Kế toán trưởng (Thủ quỹ)</b><span>${sign(d,'confirmed','đã ký')}</span></div><div><b>Giám đốc</b><span style="color:#e00">${sign(d,'approved','đã duyệt')}</span></div></div><p style="font-size:11px;margin-top:30px">${esc([cat?.group,cat?.name].filter(Boolean).join(' - '))}</p></div>`}
+// Hóa đơn như ERP: giá trị chưa thuế từng dòng, tổng VAT, giá trị hóa đơn
+function billHTML(d){const s=settings(),p=Store.get('customer',d.customerId)||{},o=Store.get('order',d.orderId),L=d.lines||[],sub=sumBy(L,'amount'),f=sub?d.total/sub:0,f2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),ym=String(d.date).slice(0,7),seq=o?Store.all('order').filter(x=>x.customerId===d.customerId&&String(x.date).slice(0,7)===String(o.date).slice(0,7)&&String(x.code)<=String(o.code)).length:0;
+ const K=L.map(l=>{const x=Store.get('product',l.productId)||{},tax=taxOf(x.nganhHangId),v=(+l.amount||0)*f/(1+tax/100);return {l,x,tax,v}}),T=sumBy(K,'v'),R=(a,b)=>`<tr><td colspan="7" class="n"><b>${a}</b></td><td class="n"><b>${f2(b)}</b></td></tr>`;
+ return `<div class="pg"><div class="hd">${s.logo?`<img src="${esc(s.logo)}" alt="" style="height:88px">`:''}<div><div class="red">${esc(s.company)}</div>${esc(s.addr)}<br>${esc(s.phone)}</div>${s.qr?`<img src="${esc(s.qr)}" alt="" style="height:135px">`:''}</div>${s.greeting?`<div class="gr">${esc(s.greeting)}</div>`:''}<h1>HÓA ĐƠN</h1>
+ <div class="i2"><div>Mã KH: ${esc(p.code)}<br>Tên khách hàng: ${esc(p.name)}<br>Người liên hệ: ${esc(p.contact)}<br>Mã số thuế: ${esc(p.mst)}<br>Điện thoại: ${esc(p.phone)}<br>Đ/c KH: ${esc(p.addr)}<br>Đ/c GH: ${esc(p.shipAddr||p.addr)}</div><div>Ngày đặt hàng: ${fD(o?.date||d.date)}${seq?`<br>Số đơn hàng: ${String(o.date).slice(0,7).replace('-','')}/${String(seq).padStart(3,'0')}`:''}<br>Mã hóa đơn: ${esc(d.code)}${o?'<br>Mã đơn hàng: '+esc(o.code):''}<br>NV kinh doanh: ${esc(refName('staff',d.staffId))}</div></div><div class="i2"><div>Ghi chú: ${esc(d.note)}</div><div>${o?.datThuoc?'(Đặt hàng thuốc)':''}</div></div>
+ <table><thead><tr>${['#','Mã SP','Tên Sp','ĐVT','Số lượng','Thuế (%)','Giá trị','Thành tiền'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${K.map((k,i)=>`<tr><td>${i+1}</td><td>${esc(k.x.code)}</td><td>${esc(k.x.name)}</td><td style="text-align:center">${esc(refName('unit',k.x.unitId))}</td><td class="n">${fE(k.l.qty,2)}</td><td class="n">${fE(k.tax,2)}</td><td class="n">${f2(k.l.qty?k.v/k.l.qty:0)}</td><td class="n">${f2(k.v)}</td></tr>`).join('')}<tr><td colspan="4" class="n"><b>Tổng:</b></td><td class="n"><b>${fE(sumBy(L,'qty'),2)}</b></td><td colspan="2"></td><td class="n"><b>${f2(T)}</b></td></tr>${R('Tổng VAT:',(+d.total||0)-T)}${R('Giá trị hóa đơn:',d.total)}</tbody></table>
+ <div class="sig"><div><b>Khách hàng</b><span>${esc(p.name)}</span></div><div><b>Cấp quản lý</b><span>${sign(o,'approved','đã duyệt')}</span></div><div><b>Ban giám đốc</b><span style="color:#e00">${sign(o,'approved','đã duyệt')}</span></div><div><b>Nhân viên</b><span>${esc(refName('staff',d.staffId))} (đã lập)</span></div></div>${p.payStatus?`<p>Tình trạng thanh toán: ${esc(p.payStatus)}</p>`:''}</div>`}
 // Phiếu nhập, xuất kho như ERP: chỉ số lượng, không giá
 function stockHTML(key,d){const s=settings(),out=key==='exported',L=d.lines||[],C=Store.get('customer',d.customerId),pr=l=>Store.get('product',l.productId)||{},st=esc(refName('staff',d.staffId||d.createdBy));
  return `<div class="pg st"><div class="hd">${s.logo?`<img src="${esc(s.logo)}" alt="" style="height:80px">`:''}<div><div class="red">${esc(s.company)}</div>${esc(s.addr)}<br>${esc(s.phone)}</div>${s.qr?`<img src="${esc(s.qr)}" alt="" style="height:110px">`:''}</div><h1 style="margin-bottom:8px">${out?'XUẤT KHO':'NHẬP KHO'}</h1><div style="text-align:center;line-height:2">Mã phiếu: ${esc(d.code)} <i>(${fDT(d.date)})</i>${out&&d.orderId?'<br>Đơn hàng: '+esc(refName('order',d.orderId)):!out&&d.orderPurchaseId?'<br>Đơn mua: '+esc(refName('orderPurchase',d.orderPurchaseId)):''}</div>
@@ -2006,7 +2058,9 @@ function stockHTML(key,d){const s=settings(),out=key==='exported',L=d.lines||[],
  <table><thead><tr><th>#</th><th>Mã SP</th><th>Tên Sp</th><th>ĐVT</th><th>Số lượng</th></tr></thead><tbody>${L.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(pr(l).code)}</td><td>${esc(pr(l).name)}</td><td style="text-align:center">${esc(refName('unit',pr(l).unitId))}</td><td class="n">${fE(l.qty,2)}</td></tr>`).join('')}<tr><td colspan="4" class="n"><b>Tổng</b></td><td class="n"><b>${fE(sumBy(L,'qty'),2)}</b></td></tr></tbody></table>
  <div class="sig">${out?`<div><b>ĐÃ DUYỆT</b><span style="color:#e00">${sign(d,'approved','đã duyệt')}</span></div><div><b>PHỤ TRÁCH KHO</b><span>${sign(d,'done','đã xác nhận')}</span></div><div><b>NHÂN VIÊN</b><span>${st} (đã ký)</span></div>`:`<div><b>KHÁCH HÀNG / NCC</b><span></span></div><div><b>KIỂM DUYỆT</b><span>${sign(d,'approved','đã duyệt')}</span></div><div><b>THỦ KHO</b><span>${sign(d,'done','đã xác nhận')}</span></div><div><b>NHÂN VIÊN</b><span>${st}</span></div>`}</div></div>`}
 function docHTML(key,d){
- if(key==='phieuThu'||key==='phieuChi')return cashHTML(key,d);if(key==='exported'||key==='imported')return stockHTML(key,d);
+ if(key==='phieuThu'||key==='phieuChi')return cashHTML(key,d);
+ if(key==='deptReceipt'||key==='deptPayment'){const C=key==='deptReceipt',v=Store.get(C?'phieuThu':'phieuChi',d.phieuId);return cashHTML(C?'phieuThu':'phieuChi',{...d,reason:d.note,attach:d.docs,payer:refName('customer',d.customerId),payee:refName('supplier',d.supplierId),account:v?.account,confirmed:v?.confirmed,approved:v?.approved,signs:v?.signs}).replace(/PHIẾU (THU|CHI)/,C?'PHIẾU THU NỢ':'PHIẾU TRẢ NỢ')}
+ if(key==='wh_Bill')return billHTML(d);if(key==='exported'||key==='imported')return stockHTML(key,d);
  const m=M[key],s=settings(),buy=key==='orderPurchase',sale=key==='order'||key==='wh_Bill'||buy,o=key==='wh_Bill'?Store.get('order',d.orderId):d;
  const C=d.customerId?Store.get('customer',d.customerId):null,V=d.supplierId?Store.get('supplier',d.supplierId):null,p=C||V||{};
  const titles={order:'ĐƠN HÀNG',orderPurchase:'ĐƠN MUA HÀNG',wh_Bill:'HÓA ĐƠN BÁN HÀNG',wh_BillPurchase:'HÓA ĐƠN MUA HÀNG',imported:'PHIẾU NHẬP KHO',exported:'PHIẾU XUẤT KHO',importedCustomer:'PHIẾU NHẬP KHO KHÁCH HÀNG',stockControl:'BIÊN BẢN KIỂM KHO'};
@@ -2048,18 +2102,24 @@ function preview(title,body){
 const counted=b=>{if(!b.orderId)return true;const o=Store.get('order',b.orderId);return !o||o.status!=='Hủy'};
 const billsOK=()=>Store.all('wh_Bill').filter(counted);
 const day=d=>String(d||'').slice(0,10),inP=(d,P)=>day(d)>=P.from&&day(d)<=P.to;
-function pOK(id,P){const p=Store.get('product',id)||{};return (!P.nh||p.nganhHangId===P.nh)&&(!P.ng||p.groupId===P.ng)&&(!P.prod||id===P.prod)}
+function pOK(id,P){const p=Store.get('product',id)||{};return (!P.drug||(P.drug==='1')===/^thuoc/i.test(Store.get('nganhHang',p.nganhHangId)?.code||''))&&(!P.nh||p.nganhHangId===P.nh)&&(!P.ng||p.groupId===P.ng)&&(!P.prod||id===P.prod)}
 const nhOf=id=>Store.get('product',id)?.nganhHangId||'';
 const taxOf=nh=>+Store.get('nganhHang',nh)?.tax||0;
 const isGoods=nh=>/^(VD|DCPV|VPP|TSC)/i.test(Store.get('nganhHang',nh)?.code||'');
 function saleLines(P){
  const out=[];
  for(const b of billsOK()){if(!inP(b.date,P)||(P.staff&&b.staffId!==P.staff)||(P.cust&&b.customerId!==P.cust))continue;
-  const o=Store.get('order',b.orderId),L=b.lines||[],sub=L.reduce((s,l)=>s+(+l.amount||0),0),f=sub?b.total/sub:0,dr=b.total?debtPart(b)/b.total:0;
+  const o=Store.get('order',b.orderId),ckb=1-(+(o?.ckBC??b.ckBC)||0)/100,L=b.lines||[],sub=L.reduce((s,l)=>s+(+l.amount||0),0),f=sub?b.total/sub:0,dr=b.total?debtPart(b)/b.total:0;
   for(const l of L){if(!pOK(l.productId,P))continue;const net=(+l.amount||0)*f,g=(+l.giftCS||0)+(+l.giftMore||0),c=+(l.unitCost??Store.get('product',l.productId)?.cost)||0;
-   out.push({b,o,cust:b.customerId,staff:b.staffId,p:l.productId,nh:nhOf(l.productId),qty:+l.qty||0,gift:g,net,bonus:(+l.amount||0)-net,debt:net*dr,cash:net*(1-dr),cost:(+l.qty||0)*c,gcost:g*c,thuHo:!!o?.thuHo})}}
+   out.push({b,o,cust:b.customerId,staff:b.staffId,p:l.productId,nh:nhOf(l.productId),qty:+l.qty||0,gift:g,net,rep:net*ckb,bonus:(+l.amount||0)-net,debt:net*dr,cash:net*(1-dr),cost:(+l.qty||0)*c,gcost:g*c,thuHo:!!o?.thuHo})}}
  return out
 }
+// Doanh thu thu hộ của ERP: đơn "KH thu hộ" đã xuất kho mà chưa có hóa đơn; có hóa đơn rồi thì tính vào doanh thu thường
+function holdLines(P){const out=[],billed=new Set(Store.all('wh_Bill').map(b=>b.orderId));
+ for(const o of liveOrders()){if(!o.thuHo||!o.exportDate||billed.has(o.id)||!inP(o.exportDate,P)||(P.staff&&o.staffId!==P.staff))continue;
+  const L=o.lines||[],sub=sumBy(L,'amount'),f=sub?o.total/sub:0,ckb=1-(+o.ckBC||0)/100;
+  for(const l of L){if(!pOK(l.productId,P))continue;const c=+(l.unitCost??Store.get('product',l.productId)?.cost)||0;out.push({p:l.productId,nh:nhOf(l.productId),rep:(+l.amount||0)*f*ckb,cost:(+l.qty||0)*c})}}
+ return out}
 function stockLines(P,kind){
  const out=[],add=(x,sg)=>(x.lines||[]).forEach(l=>{if(!pOK(l.productId,P)||(P.cust&&x.customerId!==P.cust)||(P.staff&&x.staffId!==P.staff))return;const c=+Store.get('product',l.productId)?.cost||0;out.push({p:l.productId,nh:nhOf(l.productId),qty:sg*(+l.qty||0),cost:sg*(+l.qty||0)*c,val:sg*(+l.amount||0)})});
  if(kind==='sample')Store.all('exported').filter(x=>x.done&&x.type==='Xuất tiếp thị'&&inP(x.date,P)).forEach(x=>add(x,1));
@@ -2068,23 +2128,32 @@ function stockLines(P,kind){
 }
 const sumBy=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
 const groupBy=(a,f)=>{const m=new Map();for(const x of a){const k=typeof f==='function'?f(x):x[f];(m.get(k)||m.set(k,[]).get(k)).push(x)}return m};
-const costGroup=g=>/bán hàng/i.test(g||'')?'bh':/tài chính/i.test(g||'')?'tc':'ql';
-const CG={ql:'Chi phí quản lý kinh doanh',bh:'Chi phí bán hàng',tc:'Chi phí tài chính'};
-const isPayNCC=x=>!!(x.purchaseBillId||x.orderPurchaseId)||/nhà cung cấp/i.test((x.group||'')+' '+refName('cost',x.costId))||(!x.costId&&!!x.supplierId);
-// Chi phí trong kỳ: nhóm -> {tên: số tiền}
+const CATS=OPT.costCat,CCODE={'Chi phí quản lý kinh doanh':'CPQLDN','Chi phí bán hàng':'CPBH','Chi phí tài chính':'CPTC','Quỹ phúc lợi, khen thưởng':'CPPL','Thuế phải nộp':'THUE'};
+const GTDS='Các khoản giảm trừ doanh số',NCC='Thanh toán nhà cung cấp',QLKD=CATS[0],CPBH=CATS[1],CPTC=CATS[2];
+const catOf=x=>{const c=Store.get('cost',x.costId);if(c?.group&&CATS.includes(c.group))return c.group;const g=(c?.group||'')+' '+(c?.name||'');return /nhà cung cấp/i.test(g)||x.purchaseBillId||x.orderPurchaseId||(!x.costId&&x.supplierId)?NCC:/giảm trừ/i.test(g)?GTDS:/bán hàng/i.test(g)?CPBH:/tài chính/i.test(g)?CPTC:QLKD};
+const isPayNCC=x=>catOf(x)===NCC;
+const exVAT=x=>(+x.amount||0)/(1+(x.hasInvoice?+x.vat||0:0)/100);
+const chiOK=P=>Store.all('phieuChi').filter(x=>x.approved&&inP(x.date,P));
+// Chi phí trong kỳ = phiếu chi ĐÃ DUYỆT theo danh mục + vật dụng, hàng mẫu xuất kho. {danh mục:{nhóm:[số tiền, chưa VAT]}}
 function costsIn(P){
- const r={ql:{},bh:{},tc:{}},add=(g,n,v)=>{if(v)r[g][n]=(r[g][n]||0)+v},ym=[P.from.slice(0,7),P.to.slice(0,7)];
- Store.all('payment').filter(x=>inP(x.date,P)).forEach(x=>{const c=Store.get('cost',x.costId);add(costGroup(c?.group||c?.name),c?.name||'Chi phí khác',+x.amount||0)});
- Store.all('phieuChi').filter(x=>x.approved&&inP(x.date,P)&&!isPayNCC(x)).forEach(x=>{const c=Store.get('cost',x.costId);add(costGroup(c?.group||c?.name),c?.name||'Chi phí khác',+x.amount||0)});
- Store.all('salary').filter(x=>x.month>=ym[0]&&x.month<=ym[1]).forEach(x=>add('ql','Chi phí lương nhân viên',+x.net||0));
- Store.all('customerDiscount').filter(x=>inP(x.date,P)).forEach(x=>add('bh','Thưởng chiết khấu khách hàng',+x.amount||0));
- const sm=stockLines(P,'sample');add('bh','Chi phí vật dụng',sumBy(sm.filter(x=>isGoods(x.nh)),'cost'));add('bh','Chi phí hàng mẫu',sumBy(sm.filter(x=>!isGoods(x.nh)),'cost'));
+ const r={[QLKD]:{},[CPBH]:{},[CPTC]:{}},add=(g,n,v,e)=>{if(!v)return;const o=(r[g]||={}),z=o[n]||=[0,0];z[0]+=v;z[1]+=e};
+ for(const x of chiOK(P)){const g=catOf(x);if(g!==NCC&&g!==GTDS)add(g,refName('cost',x.costId)||'Chi phí khác',+x.amount||0,exVAT(x))}
+ for(const l of stockLines(P,'sample'))add(CPBH,isGoods(l.nh)?'Chi phí vật dụng':'Chi phí hàng mẫu',l.cost,l.cost/(1+taxOf(l.nh)/100));
  return r
 }
-const tot=o=>Object.values(o).reduce((s,v)=>s+v,0);
-function debtIncome(P){let now=0,old=0;const L=[...Store.all('phieuThu').filter(x=>x.approved),...Store.all('deptReceipt')].filter(x=>inP(x.date,P)&&(x.customerId||x.billId||x.orderId));
- for(const x of L){const b=Store.get('wh_Bill',x.billId)||Store.all('wh_Bill').find(b=>x.orderId&&b.orderId===x.orderId);b&&day(b.date)>=P.from?now+=+x.amount||0:old+=+x.amount||0}return {now,old}}
-function incomes(P){const r={};[...Store.all('receipt'),...Store.all('phieuThu').filter(x=>x.approved&&!x.customerId&&!x.billId&&!x.orderId)].filter(x=>inP(x.date,P)).forEach(x=>{const n=refName('income',x.incomeId)||'Thu nhập khác';r[n]=(r[n]||0)+(+x.amount||0)});return r}
+// Giảm trừ doanh số: hàng trả lại, chiết khấu thương mại, giảm giá lấy từ phiếu chi đã duyệt. ERP quy đổi hàng trả lại theo VAT 8%
+function cutsIn(P){const r={};for(const x of chiOK(P))if(catOf(x)===GTDS){const n=refName('cost',x.costId),z=r[n]||=[0,0];z[0]+=+x.amount||0;z[1]+=x.hasInvoice&&x.vat?exVAT(x):/trả lại/i.test(n)?(+x.amount||0)/1.08:+x.amount||0}return r}
+const tot=(o,i=0)=>Object.values(o).reduce((s,v)=>s+v[i],0),tots=(C,i=0)=>Object.values(C).reduce((s,o)=>s+tot(o,i),0);
+// Khoản thu trong kỳ = phiếu thu ĐÃ DUYỆT, theo nhóm thu khai trên phiếu. {danh mục:{nhóm:số tiền}}
+const NOW_='Thu từ nợ phải thu kỳ này',OLD_='Thu từ nợ phải thu kỳ trước';
+function incomesIn(P){const r={},T=[...Store.all('phieuThu').filter(x=>x.approved),...Store.all('deptReceipt').filter(x=>!x.phieuId)].filter(x=>inP(x.date,P));
+ for(const x of T){const c=Store.get('income',x.incomeId);let n=c?.name,g=c?.group||'Các khoản thu nhập';
+  if(!n){if(x.customerId||x.billId||x.orderId||x.alloc){const b=Store.get('wh_Bill',x.billId||x.alloc?.[0]?.billId)||Store.all('wh_Bill').find(b=>x.orderId&&b.orderId===x.orderId);n=b&&day(b.date)>=P.from?NOW_:OLD_}else n='Thu nhập khác'}
+  (r[g]||={})[n]=((r[g][n])||0)+(+x.amount||0)}
+ return r}
+const isDebtIn=n=>/^Thu từ nợ|^Thu cấn trừ (hàng bán|công nợ)/i.test(n);
+// Lợi nhuận kế toán (mẫu cũ) của ERP chỉ cộng hai khoản này
+const isAccIn=n=>/^Thu hỗ trợ từ nhà cung cấp$|^Thu lãi nhập vốn$/i.test(n);
 const monthEnd=()=>{const d=new Date();return addDays(`${d.getFullYear()}-${pad(d.getMonth()+1)}-01`,31).slice(0,8)+'01'};
 const lastDay=ym=>{const [y,m]=ym.split('-').map(Number);return ym+'-'+pad(new Date(y,m,0).getDate())};
 function prevP(P){const a=P.from.slice(0,7);if(P.from.endsWith('-01')&&P.to===lastDay(a)){const [y,m]=a.split('-').map(Number),k=m===1?(y-1)+'-12':y+'-'+pad(m-1);return {from:k+'-01',to:lastDay(k)}}
@@ -2097,7 +2166,7 @@ function landing(title,items,staff){
  if($('#lS')){combo($('#lS'),q=>refItems('staff',q),i=>{ST.rStaff=i.id});$('#lS').addEventListener('input',e=>{if(!e.target.value)ST.rStaff=''})}
 }
 const pickStaffR=()=>allow('ReportStaff','readStaff');
-function pendingNote(P){if(!/report\/(chiPhi|thuNhap|ketQua|chiPhiMuaHang)/.test(ST.route))return '';const n=['phieuThu','phieuChi'].map(k=>[k,Store.all(k).filter(x=>inP(x.date,P)&&!x.approved)]).filter(x=>x[1].length);return n.length?`<div class="badge-demo">Chưa tính vì chưa duyệt: ${n.map(([k,L])=>`<a class="lk" href="#/app/${k}/index">${L.length} ${M[k].title.toLowerCase()} (${fN(sumBy(L,'amount'))} đ)</a>`).join(', ')}</div>`:''}
+function pendingNote(P){if(!/report\/(chiPhi|thuNhap|ketQua|chiPhiMuaHang|revenue$)/.test(ST.route))return '';const n=['phieuThu','phieuChi'].map(k=>[k,Store.all(k).filter(x=>inP(x.date,P)&&!x.approved)]).filter(x=>x[1].length);return n.length?`<div class="badge-demo">Chưa tính vì chưa duyệt: ${n.map(([k,L])=>`<a class="lk" href="#/app/${k}/index">${L.length} ${M[k].title.toLowerCase()} (${fN(sumBy(L,'amount'))} đ)</a>`).join(', ')}</div>`:''}
 // filters: nh ng prod cust staff area q cost month ; run(P) trả {html,head,rows}
 function erpReport(title,back,filters,run,opt={}){
  const key='er_'+ST.route,P=ST.grids[key]||={from:monthStart(),to:lastDay(today().slice(0,7)),nh:'',ng:'',prod:'',cust:'',staff:'',area:'',q:'',cost:''},has=f=>filters.includes(f);
@@ -2106,7 +2175,7 @@ function erpReport(title,back,filters,run,opt={}){
  const areas=has('area')?[...new Set(Store.all('customer').map(c=>c.area).filter(Boolean))].sort():[];
  $('#view').innerHTML=`<div class="page-h" style="text-transform:none">${esc(title)}</div><div class="wrap"><div class="panel no-print"><div class="panel-h">Tìm kiếm</div><div class="panel-b"><div class="rf">
  ${has('month')?`<select class="inp" id="eM"><option value="">Chọn tháng</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Tháng ${i+1}</option>`).join('')}</select>`:''}<input type="date" class="inp" data-k="from" value="${P.from}" aria-label="Từ ngày"><input type="date" class="inp" data-k="to" value="${P.to}" aria-label="Đến ngày">
- ${has('nh')?sel('','nh','Chọn ngành hàng...','nganhHang'):''}${has('ng')?sel('','ng','Chọn nhóm hàng...','productGroup'):''}${has('prod')?cb('prod','Chọn sản phẩm...','product'):''}${has('cust')?cb('cust','Chọn khách hàng...','customer'):''}${has('area')?`<select class="inp" data-k="area"><option value="">Chọn khu vực...</option>${areas.map(a=>`<option ${P.area===a?'selected':''}>${esc(a)}</option>`).join('')}</select>`:''}${has('staff')&&!own?cb('staff','Chọn nhân viên...','staff'):''}${has('cost')?sel('','cost','Chọn danh mục chi phí...','cost'):''}${has('income')?sel('','cost','Chọn danh mục thu...','income'):''}${has('q')?`<input class="inp" data-k="q" placeholder="Từ khóa..." value="${esc(P.q)}">`:''}${has('tax')?`<input class="inp" data-k="tax" type="number" min="0" max="100" placeholder="Thuế TNDN tạm tính %" value="${P.tax||''}">`:''}</div>
+ ${has('nh')?sel('','nh','Chọn ngành hàng...','nganhHang'):''}${has('ng')?sel('','ng','Chọn nhóm hàng...','productGroup'):''}${has('prod')?cb('prod','Chọn sản phẩm...','product'):''}${has('cust')?cb('cust','Chọn khách hàng...','customer'):''}${has('area')?`<select class="inp" data-k="area"><option value="">Chọn khu vực...</option>${areas.map(a=>`<option ${P.area===a?'selected':''}>${esc(a)}</option>`).join('')}</select>`:''}${has('staff')&&!own?cb('staff','Chọn nhân viên...','staff'):''}${has('cost')?sel('','cost','Chọn danh mục chi phí...','cost'):''}${has('income')?sel('','cost','Chọn danh mục thu...','income'):''}${has('drug')?`<select class="inp" data-k="drug">${[['','Tất cả'],['1','Thuốc'],['0','Không phải thuốc']].map(([a,b])=>`<option value="${a}" ${P.drug===a?'selected':''}>${b}</option>`).join('')}</select>`:''}${has('q')?`<input class="inp" data-k="q" placeholder="Từ khóa..." value="${esc(P.q)}">`:''}${has('tax')?`<input class="inp" data-k="tax" type="number" min="0" max="100" placeholder="Thuế TNDN tạm tính %" value="${P.tax||''}">`:''}</div>
  <div class="row" style="margin-top:12px"><button class="btn success" id="eP">🖨 In</button><button class="btn vio" id="eX">⬇ Excel</button><button class="btn info" id="eGo">🔍 Tìm kiếm</button><button class="btn danger" id="eB">⟲ Trở về</button></div></div></div><div id="eO"></div></div>`;
  let last;const exec=()=>{$$('[data-k]').forEach(i=>P[i.dataset.k]=i.value);if(!P.from||!P.to||P.from>P.to)return toast('Kiểm tra lại từ ngày, đến ngày','warn');last=run(P);$('#eO').innerHTML=(opt.sale?pendingNote(P):'')+last.html};
  $$('[data-cb]').forEach(i=>{const k=i.dataset.cb;combo(i,q=>refItems(i.dataset.mod,q),x=>{P[k]=x.id;if(k==='staff')P.staffSet=1});i.addEventListener('input',()=>{P[k]='';if(k==='staff')P.staffSet=1})});
@@ -2129,13 +2198,13 @@ function tree(title,lines,head,vals){
  return {html:`<div class="panel"><div class="panel-h">${title} (${groupBy(lines,'nh').size})</div><div style="overflow:auto"><table class="grid"><thead>${th(['','Mã','Ngành hàng',...head])}</thead><tbody>${out.join('')||`<tr><td colspan="${head.length+3}" class="muted" style="text-align:center">No items to display</td></tr>`}</tbody><tfoot><tr><td></td><td></td><td class="n">Tổng</td>${T.map(x=>`<td class="n">${fN(x,2)}</td>`).join('')}</tr></tfoot></table></div></div>`,head:['Cấp','Mã','Tên',...head],rows:[...xl,['','','Tổng',...T]]}
 }
 const REP={
- revenue:P=>{const A=saleLines(P),m=A.filter(x=>!x.thuHo),h=A.filter(x=>x.thuHo),g=sumBy(A,'gcost'),a=sumBy(m,'net'),b=sumBy(h,'net');
+ revenue:P=>{const A=saleLines(P),nv=/Staff$/.test(ST.route),a=sumBy(A,'rep'),b=sumBy(holdLines(P),'rep'),g=sumBy(A,'gcost')+(P.nh?0:tot(cutsIn(P)));
   const t=[...groupBy(A,'nh')].map(([k,L])=>{const n=Store.get('nganhHang',k)||{};return [n.code||'',n.name||'Chưa phân loại',sumBy(L,'net'),sumBy(L,'cash'),sumBy(L,'bonus')]}).sort((x,y)=>x[1].localeCompare(y[1],'vi')),head=['Mã','Ngành hàng','Doanh thu (gồm nợ)','Doanh thu tiền mặt','Số tiền thưởng'];
-  return {head,rows:t,html:topTable(['Doanh thu (có trừ chiết khấu hóa đơn)','Doanh thu thu hộ','Chi phí giảm trừ','Doanh thu thuần'],[a,b,g,a+b-g])+tableHTML(head,t,[2,3,4],[2,3,4],'Doanh thu ngành hàng')}},
- revenueCustomer:P=>{const A=saleLines(P),pay=[...Store.all('phieuThu'),...Store.all('deptReceipt')].filter(x=>inP(x.date,P)),q=norm(P.q);
+  return {head,rows:t,html:(nv?topTable(['Doanh thu','Tổng tiền thưởng'],[sumBy(A,'net'),sumBy(A,'bonus')]):topTable(['Doanh thu (có trừ chiết khấu hóa đơn)','Doanh thu thu hộ','Chi phí giảm trừ','Doanh thu thuần'],[a,b,g,a+b-g]))+tableHTML(head,t,[2,3,4],[2,3,4],'Doanh thu ngành hàng')}},
+ revenueCustomer:P=>{const A=saleLines(P),q=norm(P.q);
   const ids=new Set([...A.map(x=>x.cust),...Store.all('customerDiscount').filter(x=>inP(x.date,P)&&!P.staff).map(x=>x.customerId)]),G=groupBy(A,'cust');
-  const t=[...ids].map(id=>{const c=Store.get('customer',id)||{},L=G.get(id)||[],dt=sumBy(L,'debt'),ds=Store.all('customerDiscount').filter(x=>x.customerId===id&&inP(x.date,P)).reduce((s,x)=>s+(+x.amount||0),0),pd=pay.filter(x=>x.customerId===id).reduce((s,x)=>s+(+x.amount||0),0),own=Store.all('wh_Bill').filter(b=>b.customerId===id&&inP(b.date,P)&&counted(b));
-   return {c,v:[c.code||'',c.name||'?',c.contact||'',c.area||'',c.phone||'',sumBy(L,'cash'),dt,sumBy(L,'bonus'),ds,sumBy(L,'net'),sumBy(own,'debt'),pd]}}).filter(x=>(!P.area||x.c.area===P.area)&&(!q||norm(x.v.slice(0,5).join(' ')).includes(q))).map(x=>x.v).sort((x,y)=>y[9]-x[9]);
+  const t=[...ids].map(id=>{const c=Store.get('customer',id)||{},L=G.get(id)||[],dt=sumBy(L,'debt'),ds=Store.all('customerDiscount').filter(x=>x.customerId===id&&inP(x.date,P)).reduce((s,x)=>s+(+x.amount||0),0);
+   return {c,v:[c.code||'',c.name||'?',c.contact||'',c.area||'',c.phone||'',sumBy(L,'cash'),dt,sumBy(L,'bonus'),ds,sumBy(L,'net'),debtAt(id,P.to),sumBy(L,'net')-debtAt(id,P.to)]}}).filter(x=>(!P.area||x.c.area===P.area)&&(!q||norm(x.v.slice(0,5).join(' ')).includes(q))).map(x=>x.v).sort((x,y)=>y[9]-x[9]);
   const head=['Mã','Khách hàng','Người liên hệ','Vùng','Điện thoại','Doanh thu tiền mặt (1)','Doanh thu tiền nợ (2)','Số tiền thưởng HĐ','Thưởng chiết khấu KH','Doanh thu gồm nợ (1)+(2)','Nợ phải thu','Doanh thu nợ đã thanh toán'],n=[5,6,7,8,9,10,11];
   return {head,rows:t,html:tableHTML(head,t,n,n,`Danh sách (${t.length})`)}},
  sanLuong:P=>{const A=saleLines(P),R0=stockLines(P,'back').map(x=>({...x,back:x.qty,qty:0,gift:0})),S0=stockLines(P,'sample'),b=sumBy(A,'qty'),g=sumBy(A,'gift'),s=sumBy(S0,'qty'),r=sumBy(R0,'back');
@@ -2147,40 +2216,48 @@ const REP={
  giaVon:P=>{const A=saleLines(P),S0=stockLines(P,'sample').filter(x=>!isGoods(x.nh)).map(x=>({p:x.p,nh:x.nh,sq:x.qty,sc:x.cost})),b=sumBy(A,'cost'),g=sumBy(A,'gcost'),s=sumBy(S0,'sc');
   const x=tree('Danh sách',[...A,...S0],['Sản lượng bán','Giá vốn bán','Sản lượng tặng','Giá vốn tặng','Sản lượng mẫu','Giá vốn mẫu','Tổng giá vốn'],L=>{const v=['qty','cost','gift','gcost','sq','sc'].map(k=>sumBy(L,k));return [...v,v[1]+v[3]+v[5]]});return {...x,html:topTable(['Giá vốn bán','Giá vốn tặng','Giá vốn hàng mẫu','Tổng giá vốn'],[b,g,s,b+g+s])+x.html}},
  vatDung:P=>tree('Chi phí vật dụng ngành hàng',stockLines(P,'sample').filter(x=>isGoods(x.nh)),['Sản lượng','Số tiền'],L=>[sumBy(L,'qty'),sumBy(L,'cost')]),
- chiPhi:P=>{const C=costsIn(P),pick=P.cost&&refName('cost',P.cost);let n=0;const out=[],xl=[];let T=0;for(const g of ['bh','ql','tc']){const it=Object.entries(C[g]).filter(([k])=>!pick||k===pick);if(!it.length)continue;const s=it.reduce((a,x)=>a+x[1],0),id='c'+(++n);T+=s;out.push(`<tr><td><button class="tg" data-tr="${id}">▸</button></td><td>${{bh:'CPBH',ql:'CPQLDN',tc:'CPTC'}[g]}</td><td>${CG[g]}</td><td class="n">${fN(s)}</td></tr>`,...it.map(([k,v])=>`<tr hidden data-pa="${id}"><td></td><td></td><td style="padding-left:24px">${esc(k)}</td><td class="n">${fN(v)}</td></tr>`));xl.push([CG[g],'',s],...it.map(([k,v])=>['',k,v]))}
-  return {head:['Danh mục chi phí','Nhóm chi phí','Số tiền'],rows:[...xl,['Tổng','',T]],html:`<div class="panel"><div class="panel-h">Chi phí (${n})</div><table class="grid"><thead>${th(['','Mã','Danh mục chi phí','Số tiền'])}</thead><tbody>${out.join('')||'<tr><td colspan="4" class="muted" style="text-align:center">No items to display</td></tr>'}</tbody><tfoot><tr><td></td><td></td><td class="n">Tổng</td><td class="n">${fN(T)}</td></tr></tfoot></table></div>`}},
- muaHang:P=>{const t=[...Store.all('phieuChi').filter(x=>x.approved&&isPayNCC(x)),...Store.all('deptPayment')].filter(x=>inP(x.date,P)&&(!P.cost||x.costId===P.cost)).sort((a,b)=>a.date>b.date?1:-1).map(x=>['Chi thanh toán công nợ nhà cung cấp',x.payee||refName('supplier',x.supplierId),x.reason||x.note||(x.purchaseBillId?'Thanh toán: '+refName('wh_BillPurchase',x.purchaseBillId):''),x.invoiceNo||x.code||'',fD(x.date),+x.amount||0]),head=['Nhóm chi phí','Người nhận','Nội dung','Chứng từ','Ngày','Tổng tiền'];return {head,rows:t,html:tableHTML(head,t,[5],[5],`Chi phí (${t.length})`)}},
- thuNhap:P=>{const d=debtIncome(P),pick=P.cost&&refName('income',P.cost),t=[['Thu từ nợ phải thu kỳ này',d.now],['Thu từ nợ phải thu kỳ trước',d.old],...Object.entries(incomes(P))].filter(x=>x[1]&&(!pick||x[0]===pick)),head=['Các khoản thu nhập','Số tiền'];return {head,rows:t,html:tableHTML(head,t,[1],[1],`Thu nhập (${t.length})`)}},
- kqkd:P=>{const A=saleLines(P),C=costsIn(P),d=debtIncome(P),I=incomes(P),dt=sumBy(A,'net'),cash=sumBy(A,'cash'),debt=sumBy(A,'debt'),g=sumBy(A,'gcost'),back=sumBy(stockLines(P,'back'),'val'),giam=g+back,thuan=dt-giam,gv=sumBy(A,'cost'),gop=thuan-gv,ql=tot(C.ql),bh=tot(C.bh),tc=tot(C.tc),ot=tot(I),inc=d.now+d.old+ot,tt=gop-debt-ql-bh-tc+inc,kt=gop-ql-bh-tc+ot,tx=Math.max(0,tt)*(+P.tax||0)/100;
-  const pc=v=>thuan?Math.round(v/thuan*100)+' %':'',B=(a,b,v,p='',h=1)=>[a,b,v,p,h],R=[B('DOANH THU (BAO GỒM NỢ)','DOANH THU (SAU KHI ĐÃ TRỪ CK+THƯỞNG)',dt),B('','DOANH THU TIỀN MẶT',cash),B('','TIỀN NỢ',debt),B('CÁC KHOẢN GIẢM TRỪ DOANH THU NẾU CÓ','',giam),B('','CHI PHÍ HÀNG TẶNG CHO BÁN HÀNG',g,'',0),B('','HÀNG BÁN TRẢ LẠI',back,'',0),B('DOANH THU THUẦN','',thuan),B('TỔNG CHI PHÍ GIÁ VỐN HÀNG BÁN','CHI PHÍ GIÁ VỐN HÀNG BÁN',gv,pc(gv)),B('LỢI NHUẬN GỘP (GỒM NỢ)','',gop,pc(gop)),B('LỢI NHUẬN GỘP (TRỪ NỢ)','',gop-debt,pc(gop-debt)),
-   B('CHI PHÍ QUẢN LÝ KINH DOANH','',ql,pc(ql)),...Object.entries(C.ql).map(x=>B('',x[0],x[1],'',0)),B('CHI PHÍ BÁN HÀNG','',bh,pc(bh)),...Object.entries(C.bh).map(x=>B('',x[0],x[1],'',0)),...(tc?[B('CHI PHÍ TÀI CHÍNH','',tc,pc(tc)),...Object.entries(C.tc).map(x=>B('',x[0],x[1],'',0))]:[]),B('CÁC KHOẢN THU NHẬP','',inc,pc(inc)),B('','Thu từ nợ phải thu kỳ này',d.now,'',0),B('','Thu từ nợ phải thu kỳ trước',d.old,'',0),...Object.entries(I).map(x=>B('',x[0],x[1],'',0)),
+ chiPhi:P=>{const C=costsIn(P),pick=P.cost&&Store.get('cost',P.cost);let n=0,k=0,T=0;const out=[],xl=[];
+  for(const g of [...CATS,...Object.keys(C)].filter((x,i,a)=>a.indexOf(x)===i&&C[x])){if(pick&&pick.group!==g)continue;const it=Object.entries(C[g]).filter(([k])=>!pick||k===pick.name);if(!it.length)continue;const s=it.reduce((a,x)=>a+x[1][0],0),id='c'+(++n);k++;T+=s;
+   out.push(`<tr><td><button class="tg" data-tr="${id}">▸</button></td><td>${CCODE[g]||''}</td><td colspan="4">${esc(g)}</td><td class="n">${fN(s)}</td></tr>`);xl.push([g,'','','','',s]);
+   for(const x of chiOK(P).filter(x=>catOf(x)===g&&(!pick||x.costId===P.cost)).sort((a,b)=>a.date>b.date?1:-1)){const v=[refName('cost',x.costId)||'Chi phí khác',x.payee||refName('receiver',x.receiverId)||refName('supplier',x.supplierId),x.reason||'',x.code+(x.invoiceNo?' / HĐ '+x.invoiceNo:''),fD(x.date),+x.amount||0];out.push(`<tr hidden data-pa="${id}"><td></td>${v.map((z,i)=>`<td class="${i===5?'n':''}">${i===5?fN(z):esc(z)}</td>`).join('')}</tr>`);xl.push(['',...v].slice(0,7))}
+   for(const [m,z] of it)if(/^Chi phí (vật dụng|hàng mẫu)$/.test(m)){out.push(`<tr hidden data-pa="${id}"><td></td><td>${m}</td><td colspan="4">Lấy từ phiếu xuất tiếp thị</td><td class="n">${fN(z[0])}</td></tr>`);xl.push(['',m,'','','','',z[0]])}}
+  return {head:['Danh mục chi phí','Nhóm chi phí','Người nhận','Nội dung','Chứng từ','Ngày','Tổng tiền'],rows:[...xl.map(r=>r.length===6?[r[0],'','','','','',r[5]]:r),['Tổng','','','','','',T]],html:`<div class="panel"><div class="panel-h">Chi phí (${k})</div><div style="overflow:auto"><table class="grid"><thead>${th(['','Mã / Nhóm chi phí','Danh mục / Người nhận','Nội dung','Chứng từ','Ngày','Số tiền'])}</thead><tbody>${out.join('')||'<tr><td colspan="7" class="muted" style="text-align:center">No items to display</td></tr>'}</tbody><tfoot><tr><td colspan="6" class="n">Tổng</td><td class="n">${fN(T)}</td></tr></tfoot></table></div></div>`}},
+ muaHang:P=>{const t=[...Store.all('phieuChi').filter(x=>x.approved&&isPayNCC(x)),...Store.all('deptPayment').filter(x=>!x.phieuId)].filter(x=>inP(x.date,P)&&(!P.cost||x.costId===P.cost)).sort((a,b)=>a.date>b.date?1:-1).map(x=>['Chi thanh toán công nợ nhà cung cấp',x.payee||refName('supplier',x.supplierId),x.reason||x.note||(x.purchaseBillId?'Thanh toán: '+refName('wh_BillPurchase',x.purchaseBillId):''),x.invoiceNo||x.code||'',fD(x.date),+x.amount||0]),head=['Nhóm chi phí','Người nhận','Nội dung','Chứng từ','Ngày','Tổng tiền'];return {head,rows:t,html:tableHTML(head,t,[5],[5],`Chi phí (${t.length})`)}},
+ thuNhap:P=>{const I=incomesIn(P),pick=P.cost&&refName('income',P.cost),t=[];for(const g in I)for(const [n,v] of Object.entries(I[g]))if(!pick||n===pick)t.push([g,n,v]);const head=['Danh mục thu','Nhóm thu','Số tiền'];return {head,rows:t,html:tableHTML(head,t,[2],[2],`Thu nhập (${t.length})`)}},
+ kqkd:P=>{const A=saleLines(P),C=costsIn(P),X=cutsIn(P),I=incomesIn(P),dt=sumBy(A,'net'),cash=sumBy(A,'cash'),debt=sumBy(A,'debt'),g=sumBy(A,'gcost'),giam=g+tot(X),thuan=dt-giam,gv=sumBy(A,'cost'),gop=thuan-gv,cp=tots(C),flat=Object.values(I).flatMap(o=>Object.entries(o)),inc=flat.reduce((s,x)=>s+x[1],0),acc=flat.filter(x=>isAccIn(x[0])).reduce((s,x)=>s+x[1],0),tt=gop-debt-cp+inc,kt=gop-cp+acc,tx=Math.max(0,tt)*(+P.tax||0)/100;
+  const pc=v=>thuan?Math.round(v/thuan*100)+' %':'',B=(a,b,v,p='',h=1)=>[a,b,v,p,h],R=[B('DOANH THU (BAO GỒM NỢ)','DOANH THU (SAU KHI ĐÃ TRỪ CK+THƯỞNG)',dt),B('','DOANH THU TIỀN MẶT',cash),B('','TIỀN NỢ',debt),B('CÁC KHOẢN GIẢM TRỪ DOANH THU NẾU CÓ','',giam),B('','CHI PHÍ HÀNG TẶNG CHO BÁN HÀNG',g,'',0),...Object.entries(X).map(x=>B('',x[0],x[1][0],'',0)),B('DOANH THU THUẦN','',thuan),B('TỔNG CHI PHÍ GIÁ VỐN HÀNG BÁN','CHI PHÍ GIÁ VỐN HÀNG BÁN',gv,pc(gv)),B('LỢI NHUẬN GỘP (GỒM NỢ)','',gop,pc(gop)),B('LỢI NHUẬN GỘP (TRỪ NỢ)','',gop-debt,pc(gop-debt)),
+   ...Object.entries(C).filter(([k,o])=>k===QLKD||k===CPBH||Object.keys(o).length).flatMap(([k,o])=>[B(k,'',tot(o),pc(tot(o))),...Object.entries(o).map(x=>B('',x[0],x[1][0],'',0))]),
+   ...Object.entries(Object.keys(I).length?I:{'Các khoản thu nhập':{}}).flatMap(([k,o])=>{const s=Object.values(o).reduce((a,b)=>a+b,0);return [B(k,'',s,pc(s)),...Object.entries(o).map(x=>B('',x[0],x[1],'',0))]}),
    B('LỢI NHUẬN TRƯỚC THUẾ','',tt,pc(tt)),B('LỢI NHUẬN KẾ TOÁN','',kt,pc(kt)),B('THUẾ THU NHẬP DN TẠM TÍNH ('+(+P.tax||0)+'%)','',tx),B('LỢI NHUẬN SAU THUẾ DN','',tt-tx)];
   return {head:['Hạng mục phân tích','Chi tiết','Giá trị','Tỉ lệ'],rows:R.map(r=>r.slice(0,4)),html:`<div class="panel"><div class="panel-h">Kết quả kinh doanh</div><div style="overflow:auto"><table class="grid"><thead><tr><th colspan="2">HẠNG MỤC PHÂN TÍCH</th><th>GIÁ TRỊ</th><th>TỈ LỆ</th></tr></thead><tbody>${R.map(r=>`<tr class="${r[4]?'hl':''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${fN(r[2])}</td><td class="n">${r[3]}</td></tr>`).join('')}</tbody></table></div></div>`}},
- kqkdNew:P=>{const Q=prevP(P),calc=X=>{const A=saleLines(X),ex=(L,k,s=1)=>{const o={};for(const [nh,Y] of groupBy(L,'nh')){const v=s*sumBy(Y,k);if(v)o[Store.get('nganhHang',nh)?.name||'Chưa phân loại']=[v,v/(1+taxOf(nh)/100)]}return o},C=costsIn(X),flat=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[v,v]])),one=(n,o)=>{const v=Object.values(o);return {[n]:[v.reduce((s,x)=>s+x[0],0),v.reduce((s,x)=>s+x[1],0)]}};
-   const all=A.map(x=>({...x,cg:x.cost}));
-   return {dt:ex(A.filter(x=>!x.thuHo),'net'),th:ex(A.filter(x=>x.thuHo),'net'),gt:{...one('Hàng tặng theo chính sách bán hàng',ex(A,'gcost')),...one('Hàng bán trả lại',ex(stockLines(X,'back'),'val'))},gv:ex(all,'cg'),ql:flat(C.ql),bh:flat(C.bh),tc:flat(C.tc),tn:flat(incomes(X))}};
-  const c=calc(P),p=calc(Q),S2=(o,i)=>Object.values(o).reduce((s,x)=>s+x[i],0),dl=(a,b)=>b?((a-b)/Math.abs(b)*100).toFixed(2):a?'100.00':'0.00';
-  const N=(x,i)=>S2(x.dt,i)+S2(x.th,i)-S2(x.gt,i),gop=(x,i)=>N(x,i)-S2(x.gv,i),kt=(x,i)=>gop(x,i)-S2(x.ql,i)-S2(x.bh,i)-S2(x.tc,i)+S2(x.tn,i);
-  const R=[],H=(t,a,b,q,v)=>R.push([t,'',a,b,q,dl(b,q),v,1]),sec=(t,k,sg)=>{H(t,S2(c[k],0),S2(c[k],1),S2(p[k],1),sg?sg*(S2(c[k],0)-S2(c[k],1)):'');for(const n of new Set([...Object.keys(c[k]),...Object.keys(p[k])])){const a=c[k][n]||[0,0],b=p[k][n]||[0,0];if(a[0]||b[0])R.push(['',n,a[0],a[1],b[1],dl(a[1],b[1]),'',0])}};
-  sec('Doanh thu','dt',1);sec('Doanh thu thu hộ','th',1);sec('Các khoản giảm trừ doanh thu','gt',-1);H('Doanh thu thuần',N(c,0),N(c,1),N(p,1),'');sec('Giá vốn','gv',-1);H('Lợi nhuận gộp',gop(c,0),gop(c,1),gop(p,1),'');sec(CG.ql,'ql',-1);sec(CG.bh,'bh',-1);sec(CG.tc,'tc',-1);sec('Các khoản thu nhập','tn',0);
-  const k1=kt(c,1),k0=kt(p,1),t=(+P.tax||0)/100,vat=S2(c.dt,0)-S2(c.dt,1)+S2(c.th,0)-S2(c.th,1)-(S2(c.gt,0)-S2(c.gt,1))-(S2(c.gv,0)-S2(c.gv,1));
+ kqkdNew:P=>{const Q=prevP(P),calc=X=>{const A=saleLines(X),H=holdLines(X),ex=(L,k)=>{const o={};for(const [nh,Y] of groupBy(L,'nh')){const v=sumBy(Y,k);if(v)o[Store.get('nganhHang',nh)?.name||'Chưa phân loại']=[v,v/(1+taxOf(nh)/100)]}return o},gi=ex(A,'gcost'),C=costsIn(X),tn={};
+   for(const o of Object.values(incomesIn(X)))for(const [n,v] of Object.entries(o))if(!isDebtIn(n))tn[n]=[v,v];
+   return {dt:ex(A,'rep'),th:ex(H,'rep'),gt:{...(tot(gi)?{'Hàng tặng theo chính sách bán hàng':[tot(gi),tot(gi,1)]}:{}),...cutsIn(X)},gv:ex([...A,...H],'cost'),C,tn}};
+  const c=calc(P),p=calc(Q),S2=(o,i)=>tot(o||{},i),dl=(a,b)=>b?((a-b)/Math.abs(b)*100).toFixed(2):a?'100.00':'0.00',cats=[...new Set([QLKD,CPBH,CPTC,...Object.keys(c.C),...Object.keys(p.C)])];
+  const N=(x,i)=>S2(x.dt,i)+S2(x.th,i)-S2(x.gt,i),gop=(x,i)=>N(x,i)-S2(x.gv,i),kt=(x,i)=>gop(x,i)-tots(x.C,i)+S2(x.tn,i);
+  const R=[],H=(t,a,b,q,v)=>R.push([t,'',a,b,q,dl(b,q),v,1]),sec=(t,a,b,sg)=>{a||={};b||={};H(t,S2(a,0),S2(a,1),S2(b,1),sg?sg*(S2(a,0)-S2(a,1)):'');for(const n of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[n]||[0,0],y=b[n]||[0,0];if(x[0]||y[0])R.push(['',n,x[0],x[1],y[1],dl(x[1],y[1]),'',0])}};
+  sec('Doanh thu',c.dt,p.dt,1);sec('Doanh thu thu hộ',c.th,p.th,1);sec('Các khoản giảm trừ doanh thu',c.gt,p.gt,-1);H('Doanh thu thuần',N(c,0),N(c,1),N(p,1),'');sec('Giá vốn',c.gv,p.gv,-1);H('Lợi nhuận gộp',gop(c,0),gop(c,1),gop(p,1),'');for(const k of cats)sec(k,c.C[k],p.C[k],-1);sec('Các khoản thu nhập',c.tn,p.tn,0);
+  const k1=kt(c,1),k0=kt(p,1),t=(+P.tax||0)/100,df=o=>S2(o,0)-S2(o,1),vat=df(c.dt)+df(c.th)-df(c.gt)-df(c.gv)-(tots(c.C,0)-tots(c.C,1));
   H('Lợi nhuận kế toán',kt(c,0),k1,k0,'');R.push(['Thuế thu nhập DN tạm tính ('+(+P.tax||0)+'%)','','',Math.max(0,k1)*t,Math.max(0,k0)*t,'','',0],['Lợi nhuận sau thuế DN','','',k1-Math.max(0,k1)*t,k0-Math.max(0,k0)*t,'','',1],['Thuế GTGT tạm tính trong kỳ','','','','','',vat,1]);
-  const E=[['Tỷ lệ GV/DTT (%)',x=>S2(x.gv,1)],['Tỷ lệ CPQLDN/DTT (%)',x=>S2(x.ql,1)],['Tỷ lệ CPBH/DTT (%)',x=>S2(x.bh,1)],['Tỷ lệ CPTC/DTT (%)',x=>S2(x.tc,1)],['Tỷ lệ Biên LN gộp (%)',x=>gop(x,1)],['Tỷ lệ Biên LN hoạt động (%)',x=>kt(x,1)]].map(([n,f])=>{const a=N(c,1)?f(c)/N(c,1)*100:0,b=N(p,1)?f(p)/N(p,1)*100:0;return [n,a.toFixed(2),b.toFixed(2),dl(a,b)]}),v=x=>x===''?'':fN(x);
+  const E=[['Tỷ lệ GV/DTT (%)',x=>S2(x.gv,1)],['Tỷ lệ CPQLDN/DTT (%)',x=>S2(x.C[QLKD],1)],['Tỷ lệ CPBH/DTT (%)',x=>S2(x.C[CPBH],1)],['Tỷ lệ CPTC/DTT (%)',x=>S2(x.C[CPTC],1)],['Tỷ lệ Biên LN gộp (%)',x=>gop(x,1)],['Tỷ lệ Biên LN hoạt động (%)',x=>kt(x,1)]].map(([n,f])=>{const a=N(c,1)?f(c)/N(c,1)*100:0,b=N(p,1)?f(p)/N(p,1)*100:0;return [n,a.toFixed(2),b.toFixed(2),dl(a,b)]}),v=x=>x===''?'':fN(x);
   return {head:['Hạng mục phân tích','Chi tiết','Giá trị','Kỳ này (chưa gồm VAT)','Kỳ trước (chưa gồm VAT)','+/-%','Thuế GTGT'],rows:[...R.map(r=>r.slice(0,7)),[],['Hiệu quả hoạt động','','','Kỳ này (%)','Kỳ trước (%)','+/- %'],...E.map(e=>[e[0],'','',+e[1],+e[2],+e[3]])],
    html:`<div class="panel"><div class="panel-h">Kết quả kinh doanh <small class="muted">Kỳ trước: ${fD(Q.from)} - ${fD(Q.to)}</small></div><div style="overflow:auto"><table class="grid"><thead><tr><th colspan="2">Hạng mục phân tích</th><th>Giá trị</th><th>Kỳ này<br>(Giá trị chưa gồm VAT)</th><th>Kỳ trước<br>(Giá trị chưa gồm VAT)</th><th>+/-%</th><th>Thuế GTGT</th></tr></thead><tbody>${R.map(r=>`<tr class="${r[7]?'hl':''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${v(r[2])}</td><td class="n">${v(r[3])}</td><td class="n">${v(r[4])}</td><td class="n">${r[5]}</td><td class="n">${v(r[6])}</td></tr>`).join('')}</tbody></table></div></div><div class="panel"><table class="grid"><thead>${th(['Hiệu quả hoạt động','Kỳ này (%)','Kỳ trước (%)','+/- %'])}</thead><tbody>${E.map(e=>`<tr><td>${e[0]}</td>${e.slice(1).map(x=>`<td class="n">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}}
 };
 const A_='report/reportAll',T_='report/reportTC',N_='report/reportStaff';
 const RPAGE={
- 'report/revenue':['Doanh thu tổng','ReportAll.Revenue',A_,['nh'],'revenue'],'report/revenueCustomer':['Doanh thu khách hàng','ReportAll.RevenueCustomer',A_,['nh','q','cust','area','staff'],'revenueCustomer'],'report/sanLuong':['Sản lượng','ReportAll.SanLuong',A_,['cust','nh','ng','prod'],'sanLuong'],'report/reportCustomer':['QUẢN LÝ DANH SÁCH KHÁCH HÀNG','ReportAll.ReportCustomer',A_,['q','area','staff'],'customers'],
+ 'report/revenue':['Doanh thu tổng','ReportAll.Revenue',A_,['nh'],'revenue'],'report/revenueCustomer':['Doanh thu khách hàng','ReportAll.RevenueCustomer',A_,['nh','cust','area','staff','drug','q'],'revenueCustomer'],'report/sanLuong':['Sản lượng','ReportAll.SanLuong',A_,['cust','nh','ng','prod'],'sanLuong'],'report/reportCustomer':['QUẢN LÝ DANH SÁCH KHÁCH HÀNG','ReportAll.ReportCustomer',A_,['q','area','staff'],'customers'],
  'report/giaVon':['Giá vốn','ReportAll.GiaVon',T_,['nh','ng','prod'],'giaVon'],'report/chiPhiVatDung':['Chi phí vật dụng','ReportAll.ChiPhiVatDung',T_,['nh','ng','prod'],'vatDung'],'report/chiPhi':['Báo cáo chi phí hoạt động trong kỳ','ReportTC.ChiPhi',T_,['cost'],'chiPhi'],'report/chiPhiMuaHang':['Báo cáo chi phí mua hàng trong kỳ','ReportTC.ChiPhi',T_,['cost'],'muaHang'],'report/thuNhap':['Báo cáo khoản thu trong kỳ','ReportTC.ThuNhap',T_,['income'],'thuNhap'],'report/ketQuaKinhDoanh':['Kết quả hoạt động kinh doanh trong kỳ','ReportTC.KQKD',T_,['tax'],'kqkd'],'report/ketQuaKinhDoanhNew':['Kết quả hoạt động kinh doanh trong kỳ (New)','ReportTC.KQKD',T_,['month','tax'],'kqkdNew'],
- 'report/revenueStaff':['Doanh thu nhân viên','ReportStaff.RevenueStaff',N_,['staff','nh'],'revenue'],'report/revenueCustomerStaff':['Doanh thu khách hàng - Nhân viên','ReportStaff.RevenueCustomerStaff',N_,['staff','nh','q','cust','area'],'revenueCustomer'],'report/sanLuongStaff':['Sản lượng - Nhân viên','ReportStaff.SanLuongStaff',N_,['staff','cust','nh','ng','prod'],'sanLuong'],'report/customerStaff':['Khách hàng nhân viên','ReportStaff.Staff_CustomerStaff',N_,['staff','q','area'],'customers']};
+ 'report/revenueStaff':['Doanh thu nhân viên','ReportStaff.RevenueStaff',N_,['staff','nh'],'revenue'],'report/revenueCustomerStaff':['Doanh thu khách hàng - Nhân viên','ReportStaff.RevenueCustomerStaff',N_,['staff','nh','cust','area','drug','q'],'revenueCustomer'],'report/sanLuongStaff':['Sản lượng - Nhân viên','ReportStaff.SanLuongStaff',N_,['staff','cust','nh','ng','prod'],'sanLuong'],'report/customerStaff':['Khách hàng nhân viên','ReportStaff.Staff_CustomerStaff',N_,['staff','q','area'],'customers']};
 for(const [r,[t,tb,back,f,k]] of Object.entries(RPAGE)){RT[r]=tb;TITLE[r]=t;ROUTES[r]={perm:r,fn:()=>erpReport(t,back,f,REP[k],{sale:!['customers','chiPhi','muaHang','thuNhap','vatDung'].includes(k)})}}
 ROUTES[A_].fn=()=>landing('BÁO CÁO KINH DOANH',[['DOANH THU TỔNG','report/revenue'],['DOANH THU KHÁCH HÀNG','report/revenueCustomer'],['TỔNG SẢN LƯỢNG','report/sanLuong'],['QUẢN LÝ DANH SÁCH KHÁCH HÀNG','report/reportCustomer']]);
 ROUTES[T_].fn=()=>landing('BÁO CÁO TÀI CHÍNH',[['TỔNG GIÁ VỐN','report/giaVon'],['CHI PHÍ VẬT DỤNG','report/chiPhiVatDung'],['BÁO CÁO CHI PHÍ HOẠT ĐỘNG TRONG KỲ','report/chiPhi'],['BÁO CÁO CHI PHÍ MUA HÀNG TRONG KỲ','report/chiPhiMuaHang'],['BÁO CÁO KHOẢN THU TRONG KỲ','report/thuNhap'],['BÁO CÁO KẾT QUẢ HOẠT ĐỘNG BÁN HÀNG TRONG KỲ','report/ketQuaKinhDoanh'],['BÁO CÁO KẾT QUẢ HOẠT ĐỘNG BÁN HÀNG TRONG KỲ New','report/ketQuaKinhDoanhNew']]);
 ROUTES[N_].fn=()=>landing('BÁO CÁO KINH DOANH - NHÂN VIÊN',[['DOANH THU','report/revenueStaff'],['DOANH THU KHÁCH HÀNG','report/revenueCustomerStaff'],['TỔNG SẢN LƯỢNG','report/sanLuongStaff'],['KHÁCH HÀNG NHÂN VIÊN','report/customerStaff']],1);
 
 // Nợ hiện tại của khách = nợ đầu kỳ + hóa đơn chưa trả - thu nợ, cùng công thức với báo cáo Công nợ khách hàng
-function cusDebt(id){const c=Store.get('customer',id);if(!c)return 0;const s=(k,f)=>Store.all(k).filter(x=>x.customerId===id).reduce((a,x)=>a+f(x),0);
+const freeP=k=>Store.all(k).filter(x=>!x.deptId);
+// Nợ khách tại cuối ngày to, cùng công thức báo cáo Công nợ khách hàng
+function debtAt(id,to){const c=Store.get('customer',id);if(!c)return 0;const s=(L,f)=>L.filter(x=>x.customerId===id&&day(x.date)<=to).reduce((a,x)=>a+f(x),0);return (+c.debtOpen||0)+s(Store.all('wh_Bill'),b=>(+b.total||0)-(+b.paid||0))-s(freeP('phieuThu'),x=>+x.amount||0)-s(Store.all('deptReceipt'),x=>+x.amount||0)}
+function cusDebt(id){const c=Store.get('customer',id);if(!c)return 0;const s=(k,f)=>freeP(k).filter(x=>x.customerId===id).reduce((a,x)=>a+f(x),0);
  return (+c.debtOpen||0)+s('wh_Bill',b=>(+b.total||0)-(+b.paid||0))-s('phieuThu',x=>+x.amount||0)-s('deptReceipt',x=>+x.amount||0)}
 function cusCard(id){const c=Store.get('customer',id);if(!c)return '';const n=cusDebt(id),bad=/nợ xấu|chậm|quá hạn|ngưng/i.test(c.payStatus||''),late=Store.all('wh_Bill').filter(b=>b.customerId===id&&+b.debt>0&&b.dueDate&&b.dueDate<today());
  return `<div class="cus"><b>${esc(c.code)}</b>${c.contact?' · '+esc(c.contact):''}${c.phone?' · '+esc(c.phone):''}${c.mst?'<br>MST: '+esc(c.mst):''}<br>Đ/c: ${esc(c.addr)||'chưa có'}<br>Giao: ${esc(c.shipAddr||c.addr)||'chưa có'}<br>Công nợ hiện tại: <b class="${n>0?'minus':''}">${fN(n)}</b>${late.length?` · <span class="minus">quá hạn ${fN(sumBy(late,'debt'))}</span>`:''}${c.payStatus?`<br>Thanh toán: <span class="${bad?'minus':''}">${esc(c.payStatus)}</span>`:''}</div>`}
