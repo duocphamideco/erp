@@ -235,7 +235,7 @@ body.drag{user-select:none}body.drag iframe{pointer-events:none}
 <div id="login" class="login">
   <div class="lb">
 <div id="llogo"></div><h2>IDECO ERP DỰ PHÒNG</h2>
-<p class="muted" style="margin:0">Bản 30/12 16:30</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
+<p class="muted" style="margin:0">Bản 30/12 17:00</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
 <form id="lform" hidden></form>
 <div id="lmsg" role="alert" style="color:#ae1e24;margin-top:10px"></div>
 <button class="btn info" id="retry" hidden onclick="location.reload()">Thử lại</button>
@@ -243,7 +243,7 @@ body.drag{user-select:none}body.drag iframe{pointer-events:none}
 </div>
 <div id="app">
   <div class="top">
-<div class="brand">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 16:30</small></div>
+<div class="brand">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 17:00</small></div>
     <div class="tnav" id="tnav"></div>
   </div>
   <div class="side" id="side"></div>
@@ -1319,14 +1319,14 @@ function dashboard(keep){const seeRev=allow('ReportAll'),seeOrd=allow('Wh_Order'
  const mo=os.filter(o=>String(o.date).slice(0,10)>=ms&&String(o.date).slice(0,10)<=t);const rb=billsOK().filter(b=>visibleRec(M.wh_Bill,b)),rm=rb.filter(b=>inP(b.date,{from:ms,to:t})),rev=sumBy(rm,'total');
  const unconf=os.filter(o=>!o.confirmed).length;const overdue=os.filter(o=>(+o.debt||0)>0&&o.dueDate&&o.dueDate<t);
  const stk=stockMap(ST.store);const low=Store.all('product').filter(p=>!p.hidden&&+p.minStock&&(stk[p.id]||0)<+p.minStock).length;
- $('#view').innerHTML=`<div class="page-h">Dashboard</div><div class="dtabs"><a class="on" href="#/app/dashboard/main">Tổng quan</a>${allow('Pr_Product')?'<a href="#/app/dashboard/productInventorySmallerThanMin">Sản phẩm sắp hết</a><a href="#/app/dashboard/productInventoryGreaterThanMax">Sản phẩm vượt tồn tối đa</a>':''}</div><div class="wrap">
+ setDash(`<div class="page-h">Dashboard</div><div class="dtabs"><a class="on" href="#/app/dashboard/main">Tổng quan</a>${allow('Pr_Product')?'<a href="#/app/dashboard/productInventorySmallerThanMin">Sản phẩm sắp hết</a><a href="#/app/dashboard/productInventoryGreaterThanMax">Sản phẩm vượt tồn tối đa</a>':''}</div><div class="wrap">
  <div class="notice">Hãy bấm Ctrl+Shift+R để cập nhật phần mềm mới nhất hoặc khi xảy ra lỗi${Store.data._auth?.[ST.me.id]?.hash===OWNER.auth.hash?'<br><b>Bạn đang dùng mật khẩu ban đầu. <a href="#/app/account/info/stream" style="text-decoration:underline">Đổi mật khẩu</a> trước khi cho nhân viên dùng.</b>':''}</div><div id="dmedia"></div>
  <div class="qa">${can('order/index')?`<a href="#/app/order/create">🛒 Lập đơn bán hàng<small>Tạo đơn cho khách hàng (F9 lưu)</small></a><a href="#/app/order/index">📋 Danh sách đơn bán hàng<small>Xác nhận, duyệt, hóa đơn, xuất kho</small></a>`:''}${can('orderPurchase/index')?`<a href="#/app/orderPurchase/create">📦 Lập đơn mua hàng<small>Đặt hàng nhà cung cấp</small></a><a href="#/app/orderPurchase/index">📑 Danh sách đơn mua hàng<small>Theo dõi NCC, nhập kho, HĐ mua</small></a>`:''}</div>
  <div class="cards">${seeRev?`<div class="card g">Doanh thu tháng này<b>${fN(rev)}</b></div>`:''}${seeOrd?`<div class="card">Số đơn tháng này<b>${fN(mo.length)}</b></div><div class="card y">Đơn chưa xác nhận<b>${fN(unconf)}</b></div><div class="card r">Đơn quá hạn thanh toán<b>${fN(overdue.length)}</b><small>${fN(overdue.reduce((s,o)=>s+(+o.debt||0),0))} đ</small></div>`:''}${allow('Customer')?`<div class="card">Khách hàng<b>${fN(Store.all('customer').length)}</b></div>`:''}${allow('Pr_Product')?`<div class="card r">SP dưới tồn tối thiểu<b>${fN(low)}</b></div>`:''}</div>${seeRev?`
  <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px"><div class="panel"><div class="panel-h">Doanh thu 12 tháng</div><div class="panel-b"><canvas id="ch1" height="110"></canvas></div></div>
  <div class="panel"><div class="panel-h">Top nhân viên tháng</div><div class="panel-b" id="topNV"></div></div></div>
  <div class="panel"><div class="panel-h">Top 10 sản phẩm tháng (theo doanh thu)</div><div class="panel-b" id="topSP"></div></div>`:''}
- </div>`;mountMedia(keep);ST.refresh=()=>{const y=scrollY;const old=$('#dmedia');dashboard(old);scrollTo(0,y)};if(!seeRev)return;
+ </div>`,keep);mountMedia(keep||null);ST.refresh=()=>{const y=scrollY;const old=$('#dmedia');dashboard(old);scrollTo(0,y)};if(!seeRev)return;
  const labels=[],vals=[];const d0=new Date();for(let i=11;i>=0;i--){const d=new Date(d0.getFullYear(),d0.getMonth()-i,1);const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;labels.push(pad(d.getMonth()+1)+'/'+d.getFullYear());vals.push(rb.filter(o=>String(o.date).slice(0,7)===k).reduce((s,o)=>s+(+o.total||0),0))}
  if(window.Chart)new Chart($('#ch1'),{type:'bar',data:{labels,datasets:[{label:'Doanh thu',data:vals,backgroundColor:'#e52d27'}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fN(v)}}}}});
  const byS={};rm.forEach(o=>{byS[o.staffId]=(byS[o.staffId]||0)+(+o.total||0)});
@@ -1494,17 +1494,25 @@ async function pageView(i){
  const p=list(settings().pages)[i];if(!p||(p.admin&&!ST.role?.isAdmin))return denied();
  $('#view').innerHTML=`<div class="page-h" style="display:flex;align-items:center"><span style="flex:1">${esc(p.title)}</span><a class="btn sm" id="pgN" target="_blank" rel="noopener">↗ Mở tab mới</a></div><iframe id="pgF" title="${esc(p.title)}" style="width:100%;height:calc(100vh - 106px);border:0;background:#fff" allow="fullscreen; clipboard-write; microphone; camera"></iframe>`;
  const f=$('#pgF'),n=$('#pgN');
- try{const u=hasHTML(p)?URL.createObjectURL(new Blob([await pageBody(p)],{type:'text/html;charset=utf-8'})):p.url.trim();f.src=u;n.href=u}catch(e){toast(e.message,'err',8000)}
+ try{if(hasHTML(p)){const h=await pageBody(p);if(!f.isConnected)return;n.href='#';n.onclick=e=>{e.preventDefault();const w=open('','_blank');if(w)writeDoc(w,h);else toast('Trình duyệt chặn mở tab mới','warn')};writeDoc(f.contentWindow,h)}else{f.src=n.href=p.url.trim()}}catch(e){toast(e.message,'err',8000)}
 }
 function ytId(x){const m=String(x).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/)||String(x).trim().match(/^([\w-]{11})$/);return m?m[1]:''}
 let slideTimer;
+// Khung blob: không gửi địa chỉ trang nên YouTube báo lỗi 153. Ghi thẳng vào khung trống thì khung mang địa chỉ của ERP
+function writeDoc(w,html){const m='<meta name="referrer" content="strict-origin-when-cross-origin">',h=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,x=>x+m):/<html[^>]*>/i.test(html)?html.replace(/<html[^>]*>/i,x=>x+'<head>'+m+'</head>'):'<!doctype html><html lang="vi"><head><meta charset="utf-8">'+m+'</head><body>'+html+'</body></html>';
+ const d=w.document;d.open();d.write(h);d.close()}
+// Vẽ lại Tổng quan mà không đụng khung video, để video đang phát không bị tắt
+function setDash(html,keep){const v=$('#view');if(!keep?.isConnected||!$('iframe',keep)){v.innerHTML=html;return}
+ const t=document.createElement('template');t.innerHTML=html;const N=t.content.querySelector('#dmedia'),old=keep.parentElement;let after=false;
+ [...old.childNodes].forEach(x=>x!==keep&&x.remove());[...N.parentElement.childNodes].forEach(x=>{if(x===N)after=true;else after?old.append(x):old.insertBefore(x,keep)})}
 function mountMedia(keep){
  const box=$('#dmedia'),s=settings(),sig=canon([s.youtube,s.skipYoutube,s.skipSlide,s.slides]);
- if(keep&&keep.dataset.sig===sig&&!$('iframe',keep)){box.replaceWith(keep);return}
+ if(keep&&keep.dataset.sig===sig){if(box!==keep)box.replaceWith(keep);return}
  clearInterval(slideTimer);box.dataset.sig=sig;
  const emb=!s.skipYoutube&&/</.test(s.youtube||''),ids=s.skipYoutube||emb?[]:String(s.youtube||'').split(/\n/).map(ytId).filter(Boolean),sl=s.skipSlide?[]:list(s.slides).filter(x=>x.img).sort((a,b)=>(+a.sort||0)-(+b.sort||0));
- box.innerHTML=(emb?'<div class="vid"><iframe id="dEmb" title="Video" style="aspect-ratio:auto;height:390px;background:#fff" allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe></div>':'')+ids.map(v=>`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}?rel=0" title="Video" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="https://youtu.be/${v}" target="_blank" rel="noopener" class="muted">Mở trên YouTube</a></div>`).join('')+(sl.length?'<div class="slide"><img alt=""><div></div></div>':'');
- if(emb)$('#dEmb').src=URL.createObjectURL(new Blob(['<!doctype html><meta charset="utf-8"><body style="margin:0;text-align:center;font-family:Arial">'+s.youtube],{type:'text/html;charset=utf-8'}));
+ box.innerHTML=(emb?'<div class="vid"><iframe id="dEmb" title="Video" style="aspect-ratio:auto;height:330px;background:transparent" allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe></div>':'')+ids.map(v=>`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}?rel=0" title="Video" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="https://youtu.be/${v}" target="_blank" rel="noopener" class="muted">Mở trên YouTube</a></div>`).join('')+(sl.length?'<div class="slide"><img alt=""><div></div></div>':'');
+ if(emb){const f=$('#dEmb');try{writeDoc(f.contentWindow,'<style>body{margin:0;text-align:center;font-family:Arial}iframe{max-width:100%}</style>'+s.youtube);
+  const B=f.contentDocument.body,fit=()=>{const h=B.scrollHeight;if(h>60)f.style.height=Math.min(h,900)+'px'};new ResizeObserver(fit).observe(B);fit()}catch(e){console.error(e)}}
  if(sl.length){let i=-1,next=0;const step=()=>{if(!box.isConnected)return clearInterval(slideTimer);if(Date.now()<next)return;i=(i+1)%sl.length;next=Date.now()+(+sl[i].time||5)*1000;$('.slide img',box).src=sl[i].img;$('.slide div',box).textContent=sl[i].title||''};step();if(sl.length>1)slideTimer=setInterval(step,500)}
 }
 
