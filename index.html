@@ -181,13 +181,13 @@ body.drag{user-select:none}body.drag iframe{pointer-events:none}
 .perm td:first-child{text-align:left}
 @media(max-width:900px){.side{left:-260px}.main{margin-left:0}body.showside .side{left:0}.ed{grid-template-columns:minmax(0,1fr);height:auto}.ed .pick{height:auto;max-height:55vh}.ed .spl{display:none}.ed .rp,.ed .lines{margin-top:6px}.fgrid{grid-template-columns:1fr}.brand{width:auto}}
 @media print{.top,.side,.toolbar,.pager,.no-print{display:none!important}.main{margin:0;padding:0}}
-</style>
+#saveBar{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:9999;background:#1f6fb2;color:#fff;padding:10px 18px;border-radius:4px;font-weight:600;max-width:90vw;box-shadow:0 3px 12px #0004}#saveBar.warn{background:#b45309}.okdone{color:#18813a;font-weight:700;margin-right:12px}</style>
 </head>
 <body>
 <div id="login" class="login">
   <div class="lb">
 <div id="llogo"></div><h2>IDECO ERP DỰ PHÒNG</h2>
-<p class="muted" style="margin:0">Bản 30/12 14:00</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
+<p class="muted" style="margin:0">Bản 30/12 14:30</p><p id="lconn" class="muted">Đang kết nối Firebase…</p>
 <form id="lform" hidden></form>
 <div id="lmsg" role="alert" style="color:#ae1e24;margin-top:10px"></div>
 <button class="btn info" id="retry" hidden onclick="location.reload()">Thử lại</button>
@@ -195,7 +195,7 @@ body.drag{user-select:none}body.drag iframe{pointer-events:none}
 </div>
 <div id="app">
   <div class="top">
-<div class="brand">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 14:00</small></div>
+<div class="brand">☰ IDECO ERP <small title="Phiên bản">BẢN 30/12 14:30</small></div>
     <div class="tnav" id="tnav"></div>
   </div>
   <div class="side" id="side"></div>
@@ -408,8 +408,8 @@ const Store={
  get(k,id){return this.data[k]?.[id]},
  async run(fn){
   if(!this.ready||!this.connected)throw Error('Mất kết nối Firebase. Hãy kết nối lại rồi lưu.');
-  this.pending++;updConn();
-  try{return await fn()}catch(e){if(/permission.denied/i.test(e.code+' '+e.message))throw Error('Firebase từ chối ghi. Dữ liệu chưa được lưu.');throw e}finally{this.pending--;updConn()}
+  this.pending++;updConn();saveBar();
+  try{return await fn()}catch(e){if(/permission.denied/i.test(e.code+' '+e.message))throw Error('Firebase từ chối ghi. Dữ liệu chưa được lưu.');throw e}finally{this.pending--;updConn();saveBar()}
  },
  async atomic(change){
   return this.run(async()=>{
@@ -471,6 +471,15 @@ const Store={
 window.addEventListener('unhandledrejection',e=>toast('Thao tác chưa hoàn tất • '+(e.reason?.message||e.reason),'err',8000));
 window.addEventListener('beforeunload',e=>{if(Store.pending){e.preventDefault();e.returnValue=''}});
 function clean(o){return JSON.parse(JSON.stringify(o))}
+let barT,barAt=0;
+function saveBar(){clearInterval(barT);barT=0;let b=document.getElementById('saveBar');
+ if(!Store.pending){barAt=0;b?.remove();return}
+ barAt=barAt||Date.now();
+ const show=()=>{const s=Math.round((Date.now()-barAt)/1000);if(s<1)return;
+  if(!b){b=document.createElement('div');b.id='saveBar';b.setAttribute('role','status');document.body.append(b)}
+  const off=!Store.connected;b.className=off||s>=30?'warn':'';
+  b.textContent=off?`Mất kết nối Firebase, đang chờ mạng (${s} giây). Đừng đóng trang, ứng dụng sẽ tự ghi tiếp khi có mạng.`:s>=30?`Firebase phản hồi chậm (${s} giây), vẫn đang ghi. Đừng đóng trang và đừng bấm lại.`:`Đang ghi lên Firebase… ${s} giây`};
+ show();barT=setInterval(show,500)}
 function updConn(){
  const msg=!Store.connected?(Store.pending?'Mất mạng • Chờ xác nhận':'Chưa kết nối'):!Store.ready?'Đang kết nối':Store.pending?'Đang lưu…':'● Firebase trực tuyến';
  for(const el of [$('#connS'),$('#lconn')])if(el)el.textContent=msg
@@ -1690,7 +1699,7 @@ function parseGeneric(key,aoa){
 }
 function importView(){
  if(!canImport())return denied();
- let files=[];const st=myStores();
+ let files=[],busy=false;const st=myStores();
  const names={nxt:'Báo cáo N-X-T (tồn kho)',product:'Sản phẩm (giá, nhóm, ngành hàng)'};
  $('#view').innerHTML=`<div class="page-h">Nhập dữ liệu từ ERP gốc</div><div class="wrap"><div class="panel"><div class="panel-h">1. Chọn một hoặc nhiều file Excel xuất từ ERP</div><div class="panel-b"><div class="drop" id="iD" role="button" tabindex="0">⬆ Bấm để chọn hoặc kéo thả nhiều file cùng lúc<br><small class="muted">Sản phẩm, Báo cáo N-X-T, Khách hàng, Nhà cung cấp... Ứng dụng tự nhận loại file</small></div><input type="file" id="iF" accept=".xlsx,.xls,.csv" multiple hidden>
  <div class="fgrid" id="iN" style="margin-top:12px" hidden><div class="fl"><label>File N-X-T: đưa tồn vào kho</label><select class="inp" id="iS">${st.map(s=>`<option value="${s.id}" ${s.id===ST.store?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div class="fl"><label>Thời điểm xuất file từ ERP (mốc tồn)</label><input type="datetime-local" class="inp" id="iA" value="${nowISO()}"></div><div class="fl"><label>Kỳ báo cáo từ ngày</label><input type="date" class="inp" id="i1" value="${monthStart()}"></div><div class="fl"><label>đến ngày</label><input type="date" class="inp" id="i2" value="${today()}"></div></div></div></div><div id="iO"></div></div>`;
@@ -1703,7 +1712,7 @@ function importView(){
   }catch(e){f.err=e.message}};
  const draw=()=>{$('#iN').hidden=!files.some(f=>f.type==='nxt');
   const opt=Object.entries({...names,...Object.fromEntries(Object.entries(M).filter(([k,m])=>!m.doc&&k!=='product').map(([k,m])=>[k,m.title]))});
-  $('#iO').innerHTML=files.length?`<div class="panel"><div class="panel-h">2. Kiểm tra rồi đồng bộ<span style="flex:1"></span><button class="btn success" id="iGo" ${files.some(f=>!f.err&&!f.done)?'':'disabled'}>🔄 Đồng bộ tất cả lên Firebase</button></div><div class="gridwrap"><table class="grid"><thead><tr><th>File</th><th>Loại dữ liệu</th><th>Nội dung</th><th>Kết quả</th><th></th></tr></thead><tbody>${files.map((f,i)=>`<tr><td>${esc(f.name)}</td><td>${f.data?esc(names[f.type]):`<select class="inp" data-t="${i}"><option value="">Chọn loại...</option>${opt.filter(([k])=>k!=='nxt'&&k!=='product').map(([k,t])=>`<option value="${k}" ${k===f.type?'selected':''}>${esc(t)}</option>`).join('')}${M[f.type]?.doc?`<option selected>${esc(M[f.type].title)}</option>`:''}</select>`}</td><td>${f.err?`<span class="minus">${esc(f.err)}</span>`:esc(f.info)}</td><td>${f.done?`<span class="${f.bad?'minus':'plus'}">${esc(f.done)}</span>`:'Chưa đồng bộ'}</td><td><button class="btn sm danger" data-x="${i}" aria-label="Bỏ file">✕</button></td></tr>`).join('')}</tbody></table></div></div>`:'';
+  $('#iO').innerHTML=files.length?`<div class="panel"><div class="panel-h">2. Kiểm tra rồi đồng bộ<span style="flex:1"></span>${busy?'<button class="btn success" id="iGo" disabled>⏳ Đang ghi lên Firebase…</button>':files.some(f=>!f.err&&!f.done)?'<button class="btn success" id="iGo">🔄 Đồng bộ tất cả lên Firebase</button>':files.some(f=>f.done&&!f.bad)&&!files.some(f=>f.bad||f.err)?'<span class="okdone">✔ Đã lưu xong trên Firebase</span>'+[...new Set(files.map(f=>f.type))].map(k=>k==='nxt'?'<a class="btn info" href="#/app/report/inventoryAll">Xem báo cáo N-X-T</a>':`<a class="btn info" href="#/app/${esc(Object.keys(ROUTES).find(r=>r==='catalog/'+(k==='product'?'pr_Product':k)+'/index')||'data/import')}">Xem ${esc(M[k].title)}</a>`).join(' '):''}</div><div class="gridwrap"><table class="grid"><thead><tr><th>File</th><th>Loại dữ liệu</th><th>Nội dung</th><th>Kết quả</th><th></th></tr></thead><tbody>${files.map((f,i)=>`<tr><td>${esc(f.name)}</td><td>${f.data?esc(names[f.type]):`<select class="inp" data-t="${i}"><option value="">Chọn loại...</option>${opt.filter(([k])=>k!=='nxt'&&k!=='product').map(([k,t])=>`<option value="${k}" ${k===f.type?'selected':''}>${esc(t)}</option>`).join('')}${M[f.type]?.doc?`<option selected>${esc(M[f.type].title)}</option>`:''}</select>`}</td><td>${f.err?`<span class="minus">${esc(f.err)}</span>`:esc(f.info)}</td><td>${f.done?`<span class="${f.bad?'minus':'plus'}">${esc(f.done)}</span>`:busy&&!f.err?'⏳ Đang ghi…':'Chưa đồng bộ'}</td><td><button ${busy?'disabled':''} class="btn sm danger" data-x="${i}" aria-label="Bỏ file">✕</button></td></tr>`).join('')}</tbody></table></div></div>`:'';
   $$('[data-t]').forEach(s=>s.onchange=()=>{const f=files[s.dataset.t];f.type=s.value;prep(f);draw()});$$('[data-x]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.x,1);draw()});if($('#iGo'))$('#iGo').onclick=run};
  const read=async fs=>{if(!window.XLSX)return toast('Chưa tải được thư viện Excel. Kiểm tra mạng.','err');for(const x of fs){const f={name:x.name,type:''};try{const b=await x.arrayBuffer();Object.assign(f,detectFile(b));if(!f.type)f.aoa=readSheets(b)[0]}catch(e){f.type=''}prep(f);files.push(f)}files.sort((a,b)=>rank(a)-rank(b));draw()};
  const rank=f=>{const i=IMP_ORDER.indexOf(f.type);return i<0?50:i};
@@ -1713,12 +1722,14 @@ function importView(){
   const nx=todo.find(f=>f.type==='nxt'),o=nx&&{storeId:$('#iS').value,from:$('#i1').value,to:$('#i2').value,asOf:$('#iA').value,file:nx.name};
   if(nx&&todo.filter(f=>f.type==='nxt').length>1){draw();return toast('Mỗi lần chỉ đồng bộ một file N-X-T cho một kho.','warn')}
   if(o&&(!o.storeId||!o.from||!o.to||!o.asOf||o.from>o.to||o.from>o.asOf.slice(0,10)||o.asOf>nowISO())){draw();return toast('Kiểm tra lại kho, kỳ báo cáo và mốc tồn','warn')}
+  busy=true;draw();
   for(const f of todo){try{
    if(f.type==='product'){const r=await syncProducts(f.data.rows,f.data.keys,{file:f.name}),bad=checkProducts(f.data.rows,f.data.keys);f.bad=bad.length;f.done=bad.length?`Lệch ${bad.length} mã: ${bad.slice(0,5).join(', ')}`:`✔ Khớp ${fN(f.rows)}/${fN(f.rows)} sản phẩm, ${f.data.keys.length} cột (${r.add} mới, ${r.upd} cập nhật)`}
    else if(f.type==='nxt'){const r=await syncStock(f.data.rows,{...o,base:Store.data._nxt?.[o.storeId]?.at});ST.store=r.store;localStorage.setItem('luutuvi_ideco_store',r.store);buildTop();const to=o.to<today()?today():o.to;ST.grids['rpt_report/inventoryAll']={from:o.from,to,store:r.store,staff:'',party:''};const bad=checkNXT(f.data.rows,r.store,o.from,to);f.bad=bad.length;f.done=bad.length?`Lệch ${bad.length} mã: ${bad.slice(0,5).join(', ')}`:`✔ Báo cáo N-X-T khớp ${fN(f.rows)}/${fN(f.rows)} sản phẩm`}
    else{const g=parseGeneric(f.type,f.aoa);if(!g.objs.length)fail('File không có dòng dữ liệu.');await Store.bulk(f.type,g.objs,g.base,g.refs);const skipK=new Set(['updatedAt','createdAt','createdBy','_rev','updatedBy','_serverTime']),bad=g.objs.filter(x=>{const y=Store.get(f.type,x.id);return !y||Object.keys(x).some(k=>!skipK.has(k)&&canon(x[k])!==canon(y[k]))}).length;f.bad=bad;f.done=bad?`Lệch ${bad} dòng`:`✔ Khớp ${fN(g.objs.length)}/${fN(g.objs.length)} dòng, ${g.cols} cột (${g.add} mới, ${g.upd} cập nhật)`}
   }catch(e){f.bad=1;f.done='Chưa lưu • '+e.message}
-  draw()}
+  if($('#iO'))draw()}
+  busy=false;if($('#iO'))draw();
   const lack=Store.all('product').filter(p=>!p.groupId).length;if(nx&&lack>20)toast(lack+' sản phẩm chưa có nhóm, giá. Hãy tải thêm file danh mục Sản phẩm.','warn',10000)
  };
  D.onclick=()=>F.click();D.onkeydown=e=>{if(e.key==='Enter')F.click()};F.onchange=()=>{read([...F.files]);F.value=''};
